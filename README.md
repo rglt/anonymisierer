@@ -11,6 +11,9 @@ mapping.json enthält echte Daten: nur lokal aufbewahren, danach löschen.
 Bekannte Lücken: Anrede/Rolle ("Sohn") landet im Namen-Platzhalter; Familienbezug geht verloren; Namen immer per Sichtkontrolle prüfen.
 
 ## Oberfläche (ohne Terminal-Befehle pro Mail)
+Windows: Doppelklick auf `start.bat`. Beim ersten Start richtet sie alles ein (Python 3 muss installiert sein),
+danach öffnet sich der Browser. Fenster schließen beendet das Programm und löscht die Zuordnung.
+Manuell:
   venv/bin/python gui.py   -> öffnet http://127.0.0.1:8765 (nur lokal erreichbar)
 Feld links oben: Original einfügen -> "Anonymisieren". Rechts den anonymen Text kopieren und an Claude geben.
 Unten: Antwort von Claude einfügen -> "Zurückübersetzen". Die Zuordnung liegt nur im Arbeitsspeicher
