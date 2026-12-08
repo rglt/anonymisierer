@@ -1,0 +1,16 @@
+{
+  "name": "anonymisierer",
+  "owner": {
+    "name": "rglt"
+  },
+  "metadata": {
+    "description": "Lokaler Anonymisierer für Schüler- und Elterndaten"
+  },
+  "plugins": [
+    {
+      "name": "schleuse",
+      "source": "./plugin",
+      "description": "Claude sieht Dokumente nur anonymisiert (Schleuse + Schutz-Hook)."
+    }
+  ]
+}
