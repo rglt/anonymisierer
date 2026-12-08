@@ -74,3 +74,36 @@ Grenzen: Der Hook ist ein Sicherheitsnetz gegen Versehen, keine Schranke. Ein ge
 (z. B. über Umgebungsvariablen) kann ihn umgehen. Im normalen Chat wirkt er nicht, in Cowork-Aufgaben ist er nicht getestet;
 dort schützt allein, dass Claude nur `FUER_CLAUDE` freigegeben bekommt.
 Angehängte Dateien im Chat laufen nie durch die Schleuse.
+
+## Claude-Plugin „schleuse“
+Das Plugin im Ordner `plugin/` bündelt die Schleuse für Claude:
+- **Schutz-Hook**: sperrt die `PRIVAT_`-Ordner, sobald das Plugin aktiv ist.
+- **`/schleuse:anonymisieren <Datei oder Ordner>`**: kopiert Originale in die Schleuse und legt sofort
+  anonyme Kopien in `FUER_CLAUDE` an. Claude sieht dabei weder Inhalt noch Originalnamen, nur `Dokument_03.txt`.
+- **`/schleuse:zurueckuebersetzen`**: übersetzt alles in `FUER_CLAUDE\Antworten` nach `PRIVAT_Ergebnisse`
+  (nötig nur, wenn `schleuse.bat` gerade nicht läuft).
+- **Skill**: Claude arbeitet mit Platzhaltern wie `<Name_1>` korrekt, speichert Ergebnisse in `Antworten`
+  und meldet übersehene Namen, ohne sie zu wiederholen.
+
+Voraussetzung: einmal `start.bat`, dann einmal `schleuse.bat` (trägt den Pfad des Anonymisierers ein).
+
+### Installation in Claude Code (Windows, auch Desktop-Tab „Code“)
+In einer Claude-Code-Sitzung eingeben (Pfad zum eigenen Anonymisierer-Ordner anpassen):
+
+    /plugin marketplace add "C:\Users\Admin\OneDrive - Schulzentrum Buchen\Projekte\Anonymisierung\anonymisierer"
+    /plugin install schleuse@anonymisierer
+
+Danach Claude Code neu starten. Nach einem Update des Ordners: `/plugin marketplace update anonymisierer`.
+Ohne Anmeldung bei GitHub geht es so aus dem lokalen Ordner; mit GitHub-Zugang alternativ
+`/plugin marketplace add rglt/anonymisierer`.
+
+### Cowork
+In der Claude-App unter Anpassen → Plugins → Hinzufügen → „Plugin hochladen“ die Datei `schleuse-plugin.zip` wählen
+(ZIP des Ordners `plugin/`). Der Skill wirkt dort sicher. Hook und Befehle rufen Python auf dem PC auf
+(`py`); ob Cowork sie dort ausführt, ist noch nicht getestet. In Cowork daher `schleuse.bat` laufen lassen
+und der Aufgabe nur den Ordner `FUER_CLAUDE` geben.
+
+### Hinweise
+- Der Plugin-Hook braucht den Python-Launcher `py` (Teil der Installation von python.org). Fehlt er, lässt
+  der Plugin-Hook Aufrufe durch. Der Hook, den `schleuse.bat` zusätzlich einträgt, blockiert dagegen bei einem Ausfall.
+- Der Hook prüft Pfade und Befehle, nicht den Text, den Claude in Dateien schreibt.

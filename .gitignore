@@ -18,4 +18,3 @@ venv/
 .venv/
 .pytest_cache/
 *.egg-info/
-schleuse_config.json

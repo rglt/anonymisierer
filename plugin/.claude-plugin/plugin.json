@@ -1,0 +1,6 @@
+{
+  "name": "schleuse",
+  "version": "0.1.0",
+  "description": "Datenschutz-Schleuse für Schüler- und Elterndaten: Claude sieht Dokumente nur anonymisiert. Schutz-Hook sperrt die privaten Ordner, Befehle schleusen Dateien ein und übersetzen Antworten zurück.",
+  "author": { "name": "rglt" }
+}

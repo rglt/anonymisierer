@@ -11,7 +11,7 @@ if not exist "venv\Scripts\python.exe" (
 )
 
 rem Beim ersten Start den Schutz-Hook in Claude Code eintragen
-if not exist "schleuse_config.json" (
+if not exist "%USERPROFILE%\.anonymisierer\schleuse.json" (
   venv\Scripts\python schleuse.py hook-einrichten
   echo.
 )
