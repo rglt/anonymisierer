@@ -1,4 +1,33 @@
-# Anonymisierer (Prototyp)
+# Anonymisierer
+
+Ersetzt in Briefen, E-Mails und Dokumenten Namen, Adressen, Telefonnummern, E-Mail-Adressen, Geburtsdaten
+und Bankdaten durch Platzhalter wie `<Name_1>`. Den anonymen Text gibst du deiner KI, deren Antwort setzt
+das Programm danach wieder mit den echten Namen zusammen. **Alles läuft nur auf deinem Rechner (Windows),
+echte Daten verlassen ihn nicht.** Prototyp: Prüfe den anonymen Text immer kurz, bevor du ihn weitergibst.
+
+## ⬇️ Download
+
+### [Anonymisierer.zip herunterladen](https://github.com/rglt/anonymisierer/releases/latest/download/Anonymisierer.zip)
+
+Im ZIP liegt auch eine einseitige Anleitung (Anleitung.docx).
+
+## In 3 Schritten
+
+1. **Entpacken:** ZIP mit Rechtsklick → „Alle extrahieren …“, z. B. in „Dokumente“.
+2. **Starten:** Im entpackten Ordner auf `start.bat` doppelklicken. Zeigt Windows „Der Computer wurde durch
+   Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“. Beim ersten Start richtet sich das
+   Programm selbst ein (Internet nötig, ca. 600 MB, 5 bis 10 Minuten, keine Adminrechte). Danach öffnet sich
+   der Browser.
+3. **Benutzen:** Text einfügen oder Datei (PDF, Word) wählen → „Anonymisieren“ → kopieren und deiner KI geben.
+   Die Antwort deiner KI unten einfügen → „Zurückübersetzen“. Zum Beenden das schwarze Fenster schließen,
+   dabei wird die Zuordnung der Namen gelöscht.
+
+**Wieder entfernen:** Fenster schließen, `uninstall.bat` doppelklicken und mit J bestätigen. Danach den
+Programmordner in den Papierkorb ziehen. Deine Dokumente bleiben unberührt.
+
+---
+
+# Für Entwickler
 Basis: prompt-anonymizer (lokal) + eigene Regeln für IBAN, Straße+Hausnummer, PLZ+Ort.
 Einrichtung:
   python3 -m venv venv && venv/bin/pip install -r requirements.txt
@@ -17,6 +46,9 @@ Bekannte Lücken: Schulnamen und Orte ohne PLZ bleiben stehen; Namen immer per S
 ## Oberfläche (ohne Terminal-Befehle pro Mail)
 Windows: Doppelklick auf `start.bat`. Beim ersten Start installiert sie ein eigenes Python 3.12 und alle Pakete
 nach `%LOCALAPPDATA%\Anonymisierer` (ohne Adminrechte), danach öffnet sich der Browser. Fenster schließen beendet das Programm und löscht die Zuordnung.
+Entfernen: Doppelklick auf `uninstall.bat` (fragt nach). Löscht das eigene Python, `%LOCALAPPDATA%\Anonymisierer`
+und, falls eingerichtet, den Schutz-Hook in `%USERPROFILE%\.claude\settings.json`. Einen Schleusen-Ordner löscht es nur
+nach eigener Rückfrage. Den Programmordner danach von Hand löschen.
 Manuell:
   venv/bin/python gui.py   -> öffnet http://127.0.0.1:8765 (nur lokal erreichbar)
 Feld links oben: Original einfügen -> "Anonymisieren". Rechts den anonymen Text kopieren und an deine KI geben.
