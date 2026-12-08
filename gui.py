@@ -19,11 +19,11 @@ pre{background:#f4f4f4;padding:8px;white-space:pre-wrap}.warn{background:#fff4d6
 <h3>1. Original &rarr; anonymisiert</h3><div class=row>
 <div><input type=file id=file accept=".pdf,.docx,.txt" onchange="load()"> <small>PDF, Word oder Text</small><textarea id=orig placeholder="Text mit echten Daten hier einfügen oder Datei wählen"></textarea>
 <button onclick="run('anonymize','orig','anon')">Anonymisieren</button></div>
-<div><textarea id=anon placeholder="Anonymisierter Text (an Claude geben)"></textarea>
+<div><textarea id=anon placeholder="Anonymisierter Text (an deine KI geben)"></textarea>
 <button onclick="navigator.clipboard.writeText(anon.value)">Kopieren</button></div></div>
 <h4>Kontrolle: Das wurde ersetzt</h4><pre id=check>–</pre>
-<h3>2. Antwort von Claude &rarr; wieder mit echten Daten</h3><div class=row>
-<div><textarea id=reply placeholder="Antwort von Claude mit Platzhaltern einfügen"></textarea>
+<h3>2. Antwort deiner KI &rarr; wieder mit echten Daten</h3><div class=row>
+<div><textarea id=reply placeholder="Antwort deiner KI mit Platzhaltern einfügen"></textarea>
 <button onclick="run('deanonymize','reply','final')">Zurückübersetzen</button></div>
 <div><textarea id=final placeholder="Fertige Antwort"></textarea>
 <button onclick="navigator.clipboard.writeText(final.value)">Kopieren</button>
