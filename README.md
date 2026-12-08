@@ -21,3 +21,11 @@ In der Oberfläche oben links "Datei wählen" (.pdf, .docx, .txt); der Text ersc
 Auch per Terminal: `python anon.py anonymize brief.docx -m mapping.json`.
 Zusatz: `pip install pypdf python-docx`. Ausgabe ist reiner Text (Layout/Formatierung geht verloren).
 Gescannte PDFs ohne Text werden noch nicht gelesen (Texterkennung fehlt).
+
+## Lizenz
+MIT, siehe [LICENSE](LICENSE). Verwendete Bibliotheken: prompt-anonymizer, spaCy und die
+Sprachmodelle `de_core_news_sm`/`de_core_news_lg` (MIT), python-docx (MIT), pypdf (BSD-3-Clause).
+
+Ohne Gewähr: Die Erkennung übersieht manchmal Namen oder Adressen. Ergebnisse vor der Weitergabe
+an eine KI bitte selbst prüfen. Echte Dokumente und Zuordnungsdateien (`mapping*.json`) gehören
+nicht in dieses Repository.
