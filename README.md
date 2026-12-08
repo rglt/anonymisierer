@@ -42,3 +42,11 @@ Die ZIP enthält nur die Programmdateien, `start.bat` und eine einseitige `Anlei
 Entpacken, `start.bat` doppelklicken, fertig. Zum vollständigen Entfernen den Programmordner und
 `%LOCALAPPDATA%\Anonymisierer` löschen (Python ist dort für den Benutzer installiert und taucht
 auch unter „Apps“ als Python 3.12 auf).
+
+## Lizenz
+MIT, siehe [LICENSE](LICENSE). Verwendete Bibliotheken: prompt-anonymizer, spaCy und die
+Sprachmodelle `de_core_news_sm`/`de_core_news_lg` (MIT), python-docx (MIT), pypdf (BSD-3-Clause).
+
+Ohne Gewähr: Die Erkennung übersieht manchmal Namen oder Adressen. Ergebnisse vor der Weitergabe
+an eine KI bitte selbst prüfen. Echte Dokumente und Zuordnungsdateien (`mapping*.json`) gehören
+nicht in dieses Repository.
