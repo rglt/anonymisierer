@@ -12,7 +12,7 @@ import docx
 from docx.shared import Pt, Cm
 
 ROOT = Path(__file__).resolve().parent.parent
-DATEIEN = ["start.bat", "anon.py", "files.py", "gui.py", "requirements.txt"]
+DATEIEN = ["start.bat", "uninstall.bat", "anon.py", "files.py", "gui.py", "requirements.txt"]
 
 ANLEITUNG = [
     ("h", "Anonymisierer – Kurzanleitung"),
@@ -36,6 +36,12 @@ ANLEITUNG = [
     ("n", "Die Antwort der KI unten links einfügen und „Zurückübersetzen“ klicken. Rechts steht der fertige "
           "Text mit den echten Namen."),
     ("n", "Zum Beenden das schwarze Fenster schließen. Dabei wird die Zuordnung der Namen gelöscht."),
+    ("h2", "Wieder entfernen"),
+    ("n", "Das schwarze Anonymisierer-Fenster schließen."),
+    ("n", "Im Programmordner auf uninstall.bat doppelklicken und mit J bestätigen. Entfernt werden das "
+          "eigene Python, die Programmpakete und die Sprachmodelle (zusammen etwa 1 GB). Deine Dokumente "
+          "bleiben unberührt."),
+    ("n", "Zum Schluss den Programmordner selbst in den Papierkorb ziehen."),
     ("h2", "Gut zu wissen"),
     ("b", "Das Programm findet die allermeisten, aber nicht garantiert alle Namen. Ein kurzer Blick vor dem "
           "Weitergeben ist Pflicht."),

@@ -17,6 +17,9 @@ Bekannte Lücken: Schulnamen und Orte ohne PLZ bleiben stehen; Namen immer per S
 ## Oberfläche (ohne Terminal-Befehle pro Mail)
 Windows: Doppelklick auf `start.bat`. Beim ersten Start installiert sie ein eigenes Python 3.12 und alle Pakete
 nach `%LOCALAPPDATA%\Anonymisierer` (ohne Adminrechte), danach öffnet sich der Browser. Fenster schließen beendet das Programm und löscht die Zuordnung.
+Entfernen: Doppelklick auf `uninstall.bat` (fragt nach). Löscht das eigene Python, `%LOCALAPPDATA%\Anonymisierer`
+und, falls eingerichtet, den Schutz-Hook in `%USERPROFILE%\.claude\settings.json`. Einen Schleusen-Ordner löscht es nur
+nach eigener Rückfrage. Den Programmordner danach von Hand löschen.
 Manuell:
   venv/bin/python gui.py   -> öffnet http://127.0.0.1:8765 (nur lokal erreichbar)
 Feld links oben: Original einfügen -> "Anonymisieren". Rechts den anonymen Text kopieren und an deine KI geben.
