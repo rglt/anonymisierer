@@ -93,3 +93,21 @@ def test_rollenwoerter_bleiben_stehen():
     out, m = _namen_nachziehen("wegen Ihres <Name_1>", {"<Name_1>": "Sohnes Tim Muster"})
     assert out == "wegen Ihres Sohnes <Name_1>"
     assert m["<Name_1>"] == "Tim Muster"
+
+
+@pytest.mark.parametrize("bic", ["MUSTDE00XXX", "TESTDEFF", "PROBATWW123"])
+def test_bic(bic):
+    out, m = _pre_pass(f"BIC: {bic}\nDanke")
+    assert out == "BIC: <BIC_1>\nDanke"
+
+
+def test_grossgeschriebene_woerter_sind_kein_bic():
+    text = "SCHULLEITUNG und BERATUNG und KLASSENFAHRT"
+    assert _pre_pass(text) == (text, {})
+
+
+def test_wert_reicht_nicht_ueber_zeilenende():
+    from anon import _zeilen_trennen
+    out, m = _zeilen_trennen("Bank: <Adresse_1>: <IBAN_1>", {"<Adresse_1>": "Probebank Musterstadt\nIBAN"})
+    assert out == "Bank: <Adresse_1>\nIBAN: <IBAN_1>"
+    assert m["<Adresse_1>"] == "Probebank Musterstadt"

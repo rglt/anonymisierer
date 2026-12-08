@@ -12,6 +12,8 @@ Nutzung:
 import argparse, json, re, sys
 
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s{0,2}[A-Z0-9]{4}){2,7}(?:\s{0,2}[A-Z0-9]{1,4})?\b")
+# BIC: 4 Buchstaben Bank, Ländercode (DACH + Nachbarn), 2 Zeichen Ort, optional 3 Zeichen Filiale
+BIC = re.compile(r"\b[A-Z]{4}(?:DE|AT|CH|LU|NL|BE|FR|IT|PL|CZ|DK)[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b")
 # "Gartenstraße 12", "Hans-Böckler-Straße 22", "Hauptstr. 5-7"
 _SUFFIX = r"(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse|ring|damm|ufer|pfad|steig|chaussee)"
 # Hausnummer mit optionalem Buchstaben ("12a", "12 b") und Bereich ("5-7");
@@ -28,13 +30,15 @@ DATUM = re.compile(r"\b\d{1,2}\.\s?\d{1,2}\.\s?(?:\d{4}|\d{2})\b|\b\d{1,2}\.\s?(
 # Wörter, die die Namenserkennung fälschlich als Ort/Adresse maskiert
 ALLOW = ["Elternbrief", "Elternvertreterin", "Elternvertreter", "Nachteilsausgleich", "Klassenkonferenz", "Schulleitung",
          "Betreff", "Gemeinschaftsschule", "Grundschule", "Realschule", "Werkrealschule", "Gymnasium",
-         "Ihres Sohnes", "Ihrer Tochter", "Ihres Kindes"]
+         "Ihres Sohnes", "Ihrer Tochter", "Ihres Kindes",
+         "Kreditinstitut", "Kontoinhaber", "Verwendungszweck", "Bankverbindung",
+         "Gespräch", "Gesprächs", "Gespräche"]
 
 # Anreden/Rollen, die nie als eigener Name gelten (siehe _namen_nachziehen)
 ROLLEN = {"Herr", "Herrn", "Frau", "Dr", "Familie", "Sohn", "Sohnes", "Tochter", "Kind", "Kindes",
           "Schüler", "Schülerin", "Schülers", "Ihr", "Ihre", "Ihres", "Ihrer", "Ihren", "Ihrem"}
 
-RULES = [("IBAN", IBAN), ("Strasse", STRASSE), ("Strasse", STRASSE2), ("PLZ_Ort", PLZ_ORT), ("Datum", DATUM)]
+RULES = [("IBAN", IBAN), ("BIC", BIC), ("Strasse", STRASSE), ("Strasse", STRASSE2), ("PLZ_Ort", PLZ_ORT), ("Datum", DATUM)]
 
 
 def _pre_pass(text):
@@ -58,6 +62,20 @@ def _offline():
     if not getattr(tldextract, "_anon_offline", False):
         tldextract.extract = tldextract.TLDExtract(suffix_list_urls=())
         tldextract._anon_offline = True
+
+
+def _zeilen_trennen(text, mapping):
+    """Ein erkannter Wert reicht nie über ein Zeilenende hinaus.
+
+    Die Namenserkennung fasst sonst z. B. "Musterbank Neustadt" und das
+    "IBAN" der nächsten Zeile zusammen; die Zeilenstruktur ginge verloren.
+    """
+    for ph, orig in list(mapping.items()):
+        if "\n" in orig:
+            vorn, rest = orig.split("\n", 1)
+            mapping[ph] = vorn
+            text = text.replace(ph, ph + "\n" + rest)
+    return text, mapping
 
 
 def _namen_nachziehen(text, mapping):
@@ -112,6 +130,7 @@ def anonymize(text, language="de"):
         new = ph.replace("MyNumber", "Telefon")  # Bibliothek nennt Telefonnummern 'MyNumber'
         out = out.replace(ph, new)
         mapping[new] = orig
+    out, mapping = _zeilen_trennen(out, mapping)
     return _namen_nachziehen(out, mapping)
 
 
