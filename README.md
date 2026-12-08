@@ -33,3 +33,42 @@ Gescannte PDFs ohne Text werden noch nicht gelesen (Texterkennung fehlt).
 Die Tests verwenden ausschließlich erfundene Beispieldaten. Echte Dokumente, Testdaten
 und jede `mapping*.json` sind per `.gitignore` ausgeschlossen und gehören nie ins Repository.
 Der Test des Gesamtablaufs (Namenserkennung) wird übersprungen, wenn `de_core_news_sm` fehlt.
+
+## Schleuse: Ordner, den Claude nur anonymisiert sieht
+Für Claude Desktop, Cowork und Claude Code: Claude bekommt nur einen Ordner mit anonymisierten Kopien,
+die Originale bleiben in Ordnern, die Claude nie freigegeben werden.
+
+Windows: Doppelklick auf `schleuse.bat` (vorher einmal `start.bat`). Es entsteht
+`%USERPROFILE%\Anonymisierer-Schleuse` mit:
+
+| Ordner | Inhalt | Für Claude? |
+| --- | --- | --- |
+| `PRIVAT_Originale` | echte Dokumente hier ablegen (.pdf, .docx, .txt) | nein |
+| `FUER_CLAUDE` | anonyme Kopien `Dokument_01.txt`, `Dokument_02.txt` … | **ja, nur dieser** |
+| `FUER_CLAUDE\Antworten` | Claude speichert hier seine Ergebnisse (.txt, .md, .docx …) | ja |
+| `PRIVAT_Ergebnisse` | Claudes Ergebnisse mit echten Namen | nein |
+| `PRIVAT_Zuordnung` | `zuordnung.json`: Platzhalter → echte Daten | nein |
+
+Solange das Fenster offen ist, wird jedes neue oder geänderte Dokument automatisch übersetzt.
+Alle Dokumente teilen eine Zuordnung: dieselbe Person heißt in jedem Dokument gleich (`<Name_1>`),
+und ein schon bekannter Name wird auch dann ersetzt, wenn die Erkennung ihn in einem Dokument übersieht.
+Dateinamen werden neutral (`Dokument_01.txt`), weil Dateinamen oft Schülernamen enthalten.
+
+Wichtig:
+- In Claude **nur `FUER_CLAUDE` freigeben**, nie den ganzen Schleusen-Ordner oder einen Ordner darüber.
+- Der Schleusen-Ordner liegt bewusst nicht in OneDrive, damit Originale und Zuordnung nicht in die Cloud gelangen.
+  Anderer Ort: `schleuse.bat --basis D:\Irgendwo\Anonymisierer-Schleuse` (Name möglichst eindeutig lassen).
+- Vor der Arbeit mit Claude die Kopien in `FUER_CLAUDE` kurz ansehen: Die Erkennung ist nicht perfekt.
+- Nach Abschluss: `venv\Scripts\python schleuse.py aufraeumen` löscht Zuordnung und anonyme Kopien.
+
+### Schutz-Hook (Claude Code, Desktop-Tab „Code“)
+Beim ersten Start trägt `schleuse.bat` einen Hook in `%USERPROFILE%\.claude\settings.json` ein
+(Sicherung: `settings.json.bak`; erneut: `venv\Scripts\python schleuse.py hook-einrichten`).
+Er lehnt vor jedem Werkzeugaufruf alles ab, was einen `PRIVAT_`-Ordner oder den Schleusen-Ordner außerhalb
+von `FUER_CLAUDE` berührt, auch Terminal-Befehle und Suchen über den Ordner. Fällt der Hook aus, wird der Aufruf
+blockiert statt durchgelassen.
+
+Grenzen: Der Hook ist ein Sicherheitsnetz gegen Versehen, keine Schranke. Ein geschickt gebauter Befehl
+(z. B. über Umgebungsvariablen) kann ihn umgehen. Im normalen Chat wirkt er nicht, in Cowork-Aufgaben ist er nicht getestet;
+dort schützt allein, dass Claude nur `FUER_CLAUDE` freigegeben bekommt.
+Angehängte Dateien im Chat laufen nie durch die Schleuse.
