@@ -14,7 +14,10 @@ import argparse, json, re, sys
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s{0,2}[A-Z0-9]{4}){2,7}(?:\s{0,2}[A-Z0-9]{1,4})?\b")
 # "Gartenstraße 12", "Hans-Böckler-Straße 22", "Hauptstr. 5-7"
 _SUFFIX = r"(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse|ring|damm|ufer|pfad|steig|chaussee)"
-_NR = r"[ ]\d{1,4}[ ]?[a-zA-Z]?(?:[ ]?[-–/][ ]?\d{1,4}[ ]?[a-zA-Z]?)?\b"
+# Hausnummer mit optionalem Buchstaben ("12a", "12 b") und Bereich ("5-7");
+# ein Leerzeichen nach der Nummer gehört nicht mehr zur Adresse.
+_ZUSATZ = r"(?:[ ]?[a-zA-Z](?![\wäöüß]))?"
+_NR = r"[ ]\d{1,4}(?!\d)" + _ZUSATZ + r"(?:[ ]?[-–/][ ]?\d{1,4}(?!\d)" + _ZUSATZ + r")?"
 STRASSE = re.compile(r"\b(?:[A-ZÄÖÜ][\wäöüß.\-]*[ ])*[A-ZÄÖÜ][\wäöüß\-]*(?i:" + _SUFFIX + ")" + _NR)
 # "Am Rosengarten 14 b", "Im Winkel 3", "Auf dem Berg 5"
 STRASSE2 = re.compile(r"\b(?:Am|An der|An den|Im|Auf dem|Auf der|Zum|Zur|Unter den|Hinter dem)[ ][A-ZÄÖÜ][\wäöüß\-]+" + _NR)

@@ -1,0 +1,20 @@
+# Zuordnungen enthalten echte Personendaten: niemals einchecken
+mapping*.json
+*mapping*.json
+
+# Echte Dokumente / Testdaten lokal halten
+testdaten/
+daten/
+*.pdf
+*.docx
+*.eml
+*_anon.txt
+antwort*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+*.egg-info/

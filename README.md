@@ -1,7 +1,7 @@
 # Anonymisierer (Prototyp)
 Basis: prompt-anonymizer (lokal) + eigene Regeln für IBAN, Straße+Hausnummer, PLZ+Ort.
 Einrichtung:
-  python3 -m venv venv && venv/bin/pip install prompt-anonymizer
+  python3 -m venv venv && venv/bin/pip install -r requirements.txt
   venv/bin/python -m spacy download de_core_news_sm
 Nutzung:
   venv/bin/python anon.py anonymize mail.txt -m mapping.json > mail_anon.txt
@@ -19,5 +19,12 @@ Unten: Antwort von Claude einfügen -> "Zurückübersetzen". Die Zuordnung liegt
 ## PDF und Word
 In der Oberfläche oben links "Datei wählen" (.pdf, .docx, .txt); der Text erscheint im Feld, dann anonymisieren.
 Auch per Terminal: `python anon.py anonymize brief.docx -m mapping.json`.
-Zusatz: `pip install pypdf python-docx`. Ausgabe ist reiner Text (Layout/Formatierung geht verloren).
+(pypdf und python-docx sind in requirements.txt enthalten.) Ausgabe ist reiner Text (Layout/Formatierung geht verloren).
 Gescannte PDFs ohne Text werden noch nicht gelesen (Texterkennung fehlt).
+
+## Entwicklung und Tests
+  venv/bin/pip install -r requirements-dev.txt
+  venv/bin/pytest
+Die Tests verwenden ausschließlich erfundene Beispieldaten. Echte Dokumente, Testdaten
+und jede `mapping*.json` sind per `.gitignore` ausgeschlossen und gehören nie ins Repository.
+Der Test des Gesamtablaufs (Namenserkennung) wird übersprungen, wenn `de_core_news_sm` fehlt.
