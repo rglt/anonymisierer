@@ -2,7 +2,8 @@
 Basis: prompt-anonymizer (lokal) + eigene Regeln für IBAN, Straße+Hausnummer, PLZ+Ort.
 Einrichtung:
   python3 -m venv venv && venv/bin/pip install -r requirements.txt
-  venv/bin/python -m spacy download de_core_news_sm
+  venv/bin/python -m spacy download de_core_news_lg   (großes Modell, erkennt deutlich mehr Namen;
+  ohne es wird de_core_news_sm verwendet)
 Nutzung:
   venv/bin/python anon.py anonymize mail.txt -m mapping.json > mail_anon.txt
   (anonymen Text an Claude geben, Antwort in antwort.txt speichern)
@@ -32,7 +33,7 @@ Gescannte PDFs ohne Text werden noch nicht gelesen (Texterkennung fehlt).
   venv/bin/pytest
 Die Tests verwenden ausschließlich erfundene Beispieldaten. Echte Dokumente, Testdaten
 und jede `mapping*.json` sind per `.gitignore` ausgeschlossen und gehören nie ins Repository.
-Der Test des Gesamtablaufs (Namenserkennung) wird übersprungen, wenn `de_core_news_sm` fehlt.
+Der Test des Gesamtablaufs (Namenserkennung) wird übersprungen, wenn kein deutsches spaCy-Modell installiert ist.
 
 ## Schleuse: Ordner, den Claude nur anonymisiert sieht
 Für Claude Desktop, Cowork und Claude Code: Claude bekommt nur einen Ordner mit anonymisierten Kopien,

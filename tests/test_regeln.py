@@ -93,3 +93,44 @@ def test_rollenwoerter_bleiben_stehen():
     out, m = _namen_nachziehen("wegen Ihres <Name_1>", {"<Name_1>": "Sohnes Tim Muster"})
     assert out == "wegen Ihres Sohnes <Name_1>"
     assert m["<Name_1>"] == "Tim Muster"
+
+
+@pytest.mark.parametrize("bic", ["MUSTDE00XXX", "TESTDEFF", "PROBATWW123"])
+def test_bic(bic):
+    out, m = _pre_pass(f"BIC: {bic}\nDanke")
+    assert out == "BIC: <BIC_1>\nDanke"
+
+
+def test_grossgeschriebene_woerter_sind_kein_bic():
+    text = "SCHULLEITUNG und BERATUNG und KLASSENFAHRT"
+    assert _pre_pass(text) == (text, {})
+
+
+def test_wert_reicht_nicht_ueber_zeilenende():
+    from anon import _zeilen_trennen
+    out, m = _zeilen_trennen("Bank: <Adresse_1>: <IBAN_1>", {"<Adresse_1>": "Probebank Musterstadt\nIBAN"})
+    assert out == "Bank: <Adresse_1>\nIBAN: <IBAN_1>"
+    assert m["<Adresse_1>"] == "Probebank Musterstadt"
+
+
+@pytest.mark.parametrize("mail", ["m.muster@schule-probe.de", "info@beispiel.example"])
+def test_mail(mail):
+    out, m = _pre_pass(f"E-Mail: {mail}\n")
+    assert out == "E-Mail: <Mail_1>\n"
+
+
+def test_rollenwort_als_name_wird_zurueckgesetzt():
+    from anon import _fehltreffer_zurueck
+    out, m = _fehltreffer_zurueck("mit Ihrem <Name_1> und <Name_2>", {"<Name_1>": "Sohn", "<Name_2>": "Tim Probe"})
+    assert out == "mit Ihrem Sohn und <Name_2>"
+    assert m == {"<Name_2>": "Tim Probe"}
+
+
+def test_keine_platzhalter_kollision_nach_luecke():
+    from anon import _namen_nachziehen
+    # <Name_1> wurde vorher entfernt (Fehltreffer) -> Lücke in der Nummerierung
+    text = "<Name_2> und <Name_3>, Frau Probe"
+    m = {"<Name_2>": "Kim Probe", "<Name_3>": "Ute Muster"}
+    out, m = _namen_nachziehen(text, m)
+    assert deanonymize(out, m) == "Kim Probe und Ute Muster, Frau Probe"
+    assert "Probe" not in out

@@ -12,5 +12,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
-      - run: python -m spacy download de_core_news_sm
+      - run: python -m spacy download de_core_news_lg
       - run: pytest -v
