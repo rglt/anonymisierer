@@ -1,4 +1,33 @@
-# Anonymisierer (Prototyp)
+# Anonymisierer
+
+Ersetzt in Briefen, E-Mails und Dokumenten Namen, Adressen, Telefonnummern, E-Mail-Adressen, Geburtsdaten
+und Bankdaten durch Platzhalter wie `<Name_1>`. Den anonymen Text gibst du deiner KI, deren Antwort setzt
+das Programm danach wieder mit den echten Namen zusammen. **Alles läuft nur auf deinem Rechner (Windows),
+echte Daten verlassen ihn nicht.** Prototyp: Prüfe den anonymen Text immer kurz, bevor du ihn weitergibst.
+
+## ⬇️ Download
+
+### [Anonymisierer.zip herunterladen](https://github.com/rglt/anonymisierer/releases/latest/download/Anonymisierer.zip)
+
+Im ZIP liegt auch eine einseitige Anleitung (Anleitung.docx).
+
+## In 3 Schritten
+
+1. **Entpacken:** ZIP mit Rechtsklick → „Alle extrahieren …“, z. B. in „Dokumente“.
+2. **Starten:** Im entpackten Ordner auf `start.bat` doppelklicken. Zeigt Windows „Der Computer wurde durch
+   Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“. Beim ersten Start richtet sich das
+   Programm selbst ein (Internet nötig, ca. 600 MB, 5 bis 10 Minuten, keine Adminrechte). Danach öffnet sich
+   der Browser.
+3. **Benutzen:** Text einfügen oder Datei (PDF, Word) wählen → „Anonymisieren“ → kopieren und deiner KI geben.
+   Die Antwort deiner KI unten einfügen → „Zurückübersetzen“. Zum Beenden das schwarze Fenster schließen,
+   dabei wird die Zuordnung der Namen gelöscht.
+
+**Wieder entfernen:** Fenster schließen, `uninstall.bat` doppelklicken und mit J bestätigen. Danach den
+Programmordner in den Papierkorb ziehen. Deine Dokumente bleiben unberührt.
+
+---
+
+# Für Entwickler
 Basis: prompt-anonymizer (lokal) + eigene Regeln für IBAN, Straße+Hausnummer, PLZ+Ort.
 Einrichtung:
   python3 -m venv venv && venv/bin/pip install -r requirements.txt
