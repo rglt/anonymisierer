@@ -25,9 +25,15 @@ if not exist "venv\Scripts\python.exe" (
   venv\Scripts\python -m pip install --upgrade pip >nul
   venv\Scripts\pip install -r requirements.txt || goto fehler
 )
+rem Beide Sprachmodelle: jedes erkennt Namen, die das andere uebersieht
+venv\Scripts\python -c "import de_core_news_sm" >nul 2>nul
+if errorlevel 1 (
+  echo Kleines Sprachmodell wird geladen ...
+  venv\Scripts\python -m spacy download de_core_news_sm || goto fehler
+)
 venv\Scripts\python -c "import de_core_news_lg" >nul 2>nul
 if errorlevel 1 (
-  echo Deutsches Sprachmodell wird geladen (einmalig ca. 550 MB) ...
+  echo Grosses Sprachmodell wird geladen (einmalig ca. 550 MB) ...
   venv\Scripts\python -m spacy download de_core_news_lg || goto fehler
 )
 
