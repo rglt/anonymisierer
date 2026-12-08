@@ -18,6 +18,7 @@ dieselbe Person hat in jedem Dokument denselben Platzhalter.
 Nutzung:
   python schleuse.py                   Ordner anlegen und überwachen
   python schleuse.py --einmal          nur einen Durchlauf
+  python schleuse.py aufnehmen PFAD    Datei/Ordner einschleusen (Ausgabe ohne Originalnamen)
   python schleuse.py hook-einrichten   Schutz-Hook in Claude Code eintragen
   python schleuse.py aufraeumen        Zuordnung und anonyme Kopien löschen
 """
@@ -25,7 +26,9 @@ import argparse, io, json, os, re, shutil, sys, time
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-CONFIG = HIER / "schleuse_config.json"
+# Gemeinsam mit dem Schutz-Hook und dem Claude-Plugin (plugin/), daher im Benutzerordner
+CONFIG = Path.home() / ".anonymisierer" / "schleuse.json"
+HOOK = HIER / "plugin" / "hooks" / "schutz_hook.py"
 STANDARD_BASIS = Path.home() / "Anonymisierer-Schleuse"
 
 ORIGINALE = "PRIVAT_Originale"
@@ -53,7 +56,10 @@ def ordner(basis):
 def einrichten(basis):
     for p in ordner(basis).values():
         p.mkdir(parents=True, exist_ok=True)
-    CONFIG.write_text(json.dumps({"basis": str(Path(basis).resolve())}, ensure_ascii=False, indent=2), encoding="utf-8")
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(json.dumps({"basis": str(Path(basis).resolve()), "programm": str(HIER),
+                                  "python": str(Path(sys.executable).resolve())}, ensure_ascii=False, indent=2),
+                      encoding="utf-8")
 
 
 def _grenze(wert):
@@ -174,8 +180,11 @@ def _dateien(pfad, endungen):
                   if f.is_file() and f.suffix.lower() in endungen and not f.name.startswith(("~$", ".")))
 
 
-def durchlauf(basis, anon_fn, stand, ruhezeit=1.0, ausgabe=print):
-    """Ein Durchgang über beide Richtungen. stand merkt sich bearbeitete Dateien."""
+def durchlauf(basis, anon_fn, stand, ruhezeit=1.0, ausgabe=print, neutral=False):
+    """Ein Durchgang über beide Richtungen. stand merkt sich bearbeitete Dateien.
+
+    neutral=True nennt keine Originalnamen (für Ausgaben, die Claude liest).
+    """
     o = ordner(basis)
     zuordnung = Zuordnung(o["zuordnung"] / "zuordnung.json")
     jetzt = time.time()
@@ -186,9 +195,11 @@ def durchlauf(basis, anon_fn, stand, ruhezeit=1.0, ausgabe=print):
         stand[f] = mt
         try:
             ziel, n = anonymisiere_datei(f, basis, zuordnung, anon_fn)
-            ausgabe(f"anonymisiert: {f.name} -> {FUER_CLAUDE}/{ziel.name} ({n} Ersetzungen)")
+            quelle = "Original" if neutral else f.name
+            ausgabe(f"anonymisiert: {quelle} -> {FUER_CLAUDE}/{ziel.name} ({n} Ersetzungen)")
         except Exception as e:
-            ausgabe(f"FEHLER bei {f.name}: {e}")
+            ausgabe(f"FEHLER bei {'einem Original' if neutral else f.name}: {type(e).__name__}"
+                    + ("" if neutral else f": {e}"))
     for f in _dateien(o["antworten"], ANTWORT):
         mt = f.stat().st_mtime
         if stand.get(f) == mt or jetzt - mt < ruhezeit:
@@ -201,9 +212,33 @@ def durchlauf(basis, anon_fn, stand, ruhezeit=1.0, ausgabe=print):
             ausgabe(f"FEHLER bei {f.name}: {e}")
 
 
+def aufnehmen(pfad, basis):
+    """Datei oder Ordner (ohne Unterordner) nach PRIVAT_Originale kopieren.
+
+    Gibt die Zahl der kopierten Dateien zurück. Eine gleichnamige, aber andere
+    Datei wird nicht überschrieben, sondern bekommt eine Nummer.
+    """
+    pfad = Path(pfad)
+    dateien = _dateien(pfad, EINGABE) if pfad.is_dir() else [pfad]
+    ziel_ordner = ordner(basis)["originale"]
+    n = 0
+    for f in dateien:
+        if f.suffix.lower() not in EINGABE or not f.is_file():
+            continue
+        ziel, i = ziel_ordner / f.name, 1
+        while ziel.exists() and ziel.read_bytes() != f.read_bytes():
+            i += 1
+            ziel = ziel_ordner / f"{f.stem}_{i}{f.suffix}"
+        if not ziel.exists():
+            shutil.copy2(f, ziel)
+            os.utime(ziel)  # als neu markieren, damit der Durchlauf sie bearbeitet
+        n += 1
+    return n
+
+
 def hook_eintrag():
     py = Path(sys.executable).resolve()
-    return {"type": "command", "command": py.as_posix(), "args": [(HIER / "schutz_hook.py").as_posix()],
+    return {"type": "command", "command": py.as_posix(), "args": [HOOK.as_posix()],
             "onFailure": "block", "timeout": 10}
 
 
@@ -232,7 +267,8 @@ def aufraeumen(basis):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("befehl", nargs="?", default="ueberwachen", choices=["ueberwachen", "hook-einrichten", "aufraeumen"])
+    ap.add_argument("befehl", nargs="?", default="ueberwachen", choices=["ueberwachen", "aufnehmen", "hook-einrichten", "aufraeumen"])
+    ap.add_argument("pfad", nargs="?", help="bei 'aufnehmen': Datei oder Ordner")
     ap.add_argument("--basis", help=f"Schleusen-Ordner (Standard: {STANDARD_BASIS})")
     ap.add_argument("--einmal", action="store_true", help="nur einen Durchlauf, dann beenden")
     a = ap.parse_args()
@@ -247,6 +283,15 @@ def main():
     if a.befehl == "hook-einrichten":
         print(f"Schutz-Hook eingetragen in {hook_einrichten()} (Sicherung: settings.json.bak).")
         print("Claude Code neu starten, damit er wirkt.")
+        return
+    if a.befehl == "aufnehmen":
+        if not a.pfad or not Path(a.pfad).exists():
+            sys.exit("Datei oder Ordner nicht gefunden.")
+        if not aufnehmen(a.pfad, basis):
+            sys.exit("Keine passenden Dateien (.pdf, .docx, .txt, .md, .eml) gefunden.")
+        from anon import anonymize
+        durchlauf(basis, anonymize, {}, ruhezeit=0, neutral=True)
+        print(f"Anonyme Kopien liegen in: {basis / FUER_CLAUDE}")
         return
     if a.befehl == "aufraeumen":
         if input("Zuordnung und anonyme Kopien wirklich löschen? Danach lassen sich alte Antworten "

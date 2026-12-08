@@ -83,3 +83,9 @@ def test_ohne_config_alles_erlaubt(tmp_path):
     r = subprocess.run([sys.executable, schutz_hook.__file__], input=b'{"tool_name":"Read","tool_input":{}}',
                        capture_output=True, env={"PATH": ""}, cwd=tmp_path)
     assert r.returncode == 0
+
+
+def test_dateiinhalt_ist_kein_zugriff():
+    assert call("Write", file_path=r"C:\Users\Admin\Projekte\README.md", content="Ordner PRIVAT_Ergebnisse") is None
+    assert call("Edit", file_path=r"C:\Users\Admin\Projekte\a.md", old_string="x", new_string="PRIVAT_Originale") is None
+    assert call("Write", file_path=WIN + r"\PRIVAT_Originale\a.txt", content="x")
