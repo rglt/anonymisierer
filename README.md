@@ -69,6 +69,10 @@ und jede `mapping*.json` sind per `.gitignore` ausgeschlossen und gehören nie i
 Der Test des Gesamtablaufs (Namenserkennung) wird übersprungen, wenn kein deutsches spaCy-Modell installiert ist.
 
 ## Weitergabe an Kolleginnen und Kollegen
+Neue Version veröffentlichen: auf GitHub unter „Releases“ → „Draft a new release“, neuen Tag (z. B. `v0.2.0`)
+anlegen und „Publish release“ klicken. Der Ablauf `.github/workflows/release.yml` baut die ZIP und hängt sie
+nach etwa einer Minute selbst an. Nichts hochladen nötig.
+Lokal bauen:
   venv/bin/python werkzeuge/paket_bauen.py   -> dist/Anonymisierer.zip
 Die ZIP enthält nur die Programmdateien, `start.bat` und eine einseitige `Anleitung.docx`.
 Entpacken, `start.bat` doppelklicken, fertig. Zum vollständigen Entfernen den Programmordner und

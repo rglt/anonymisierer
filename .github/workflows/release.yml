@@ -1,0 +1,24 @@
+name: Release-ZIP
+# Sobald auf GitHub ein Release veröffentlicht wird, baut dieser Ablauf die
+# Weitergabe-ZIP (Programm, start.bat, uninstall.bat, Anleitung) aus genau diesem
+# Stand und hängt sie als Anonymisierer.zip an. Der Download-Link in der README
+# (releases/latest/download/Anonymisierer.zip) zeigt dann automatisch darauf.
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install python-docx
+      - run: python werkzeuge/paket_bauen.py
+      - name: ZIP an das Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/Anonymisierer.zip --clobber
