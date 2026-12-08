@@ -36,9 +36,13 @@ ALLOW = ["Elternbrief", "Elternvertreterin", "Elternvertreter", "Nachteilsausgle
 
 # Anreden/Rollen, die nie als eigener Name gelten (siehe _namen_nachziehen)
 ROLLEN = {"Herr", "Herrn", "Frau", "Dr", "Familie", "Sohn", "Sohnes", "Tochter", "Kind", "Kindes",
-          "Schüler", "Schülerin", "Schülers", "Ihr", "Ihre", "Ihres", "Ihrer", "Ihren", "Ihrem"}
+          "Schüler", "Schülerin", "Schülers", "Ihr", "Ihre", "Ihres", "Ihrer", "Ihren", "Ihrem",
+          "Uns", "Wir", "Sie", "Hause", "Zuhause", "Eltern", "Mutter", "Vater"}
 
-RULES = [("IBAN", IBAN), ("BIC", BIC), ("Strasse", STRASSE), ("Strasse", STRASSE2), ("PLZ_Ort", PLZ_ORT), ("Datum", DATUM)]
+# E-Mail-Adressen (auch mit unbekannten Endungen wie .example oder .schule)
+MAIL = re.compile(r"\b[\w.%+-]+@[\w-]+(?:\.[\w-]+)+\b")
+
+RULES = [("Mail", MAIL), ("IBAN", IBAN), ("BIC", BIC), ("Strasse", STRASSE), ("Strasse", STRASSE2), ("PLZ_Ort", PLZ_ORT), ("Datum", DATUM)]
 
 
 def _pre_pass(text):
@@ -75,7 +79,17 @@ def _zeilen_trennen(text, mapping):
             vorn, rest = orig.split("\n", 1)
             mapping[ph] = vorn
             text = text.replace(ph, ph + "\n" + rest)
+    for ph, orig in list(mapping.items()):
+        kern = orig.rstrip()
+        if kern and kern != orig:
+            mapping[ph] = kern
+            text = text.replace(ph, ph + orig[len(kern):])
     return text, mapping
+
+
+def _naechste_nr(mapping, art="Name"):
+    nummern = [int(k[len(art) + 2:-1]) for k in mapping if re.fullmatch(rf"<{art}_\d+>", k)]
+    return max(nummern, default=0) + 1
 
 
 def _namen_nachziehen(text, mapping):
@@ -96,41 +110,91 @@ def _namen_nachziehen(text, mapping):
         if i:
             text = text.replace(ph, " ".join(woerter[:i]) + " " + ph)
             mapping[ph] = " ".join(woerter[i:])
+    # Vorname vor erkanntem Nachnamen: "Frau Erika <Name_1>" -> "Erika" ist auch ein Name
+    rollen = "|".join(sorted(ROLLEN, key=len, reverse=True))
+    vorname = re.compile(r"\b(?:" + rollen + r")\s+([^\W\d_][^\W\d_-]*(?:-[^\W\d_]+)*)(?=\s+<Name_\d+>)")
+    for m in list(vorname.finditer(text)):
+        wort = m.group(1)
+        if wort[0].isupper() and wort not in ROLLEN:
+            if wort not in mapping.values():
+                mapping[f"<Name_{_naechste_nr(mapping)}>"] = wort
     wert_zu_ph = {}
     for k, v in mapping.items():
         wert_zu_ph.setdefault(v, k)
-    n = sum(1 for k in mapping if k.startswith("<Name_"))
     teile = set()
     for ph, orig in list(mapping.items()):
         if ph.startswith("<Name_"):
-            teile.update(t for t in re.findall(r"[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)*", orig)
-                         if t not in ROLLEN and len(t) >= 3)
+            teile.update(t for t in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", orig)
+                         if t[0].isupper() and t not in ROLLEN and len(t) >= 3)
     for teil in sorted(teile, key=len, reverse=True):
-        rx = re.compile(r"(?<![\wäöüß<])" + re.escape(teil) + r"(?![\wäöüß>])")
+        rx = re.compile(r"(?<![\w<])" + re.escape(teil) + r"(?![\w>])")
         if not rx.search(text):
             continue
         ph = wert_zu_ph.get(teil)
         if ph is None:
-            n += 1
-            ph = f"<Name_{n}>"
+            ph = f"<Name_{_naechste_nr(mapping)}>"
             mapping[ph] = teil
             wert_zu_ph[teil] = ph
         text = rx.sub(ph, text)
     return text, mapping
 
 
-def anonymize(text, language="de"):
+def _modelle():
+    """Installierte deutsche Sprachmodelle; ist beides da, laufen beide nacheinander,
+    weil jedes Namen findet, die das andere übersieht."""
+    import spacy
+    return [g for g in ("lg", "sm") if spacy.util.is_package(f"de_core_news_{g}")] or ["sm"]
+
+
+def _ner_durchlauf(text, mapping, groesse, language):
     from prompt_anonymizer import PromptAnonymizer
-    _offline()
-    text, mapping = _pre_pass(text)
-    pa = PromptAnonymizer(languages=[language], allow_list=ALLOW)
+    # vorhandene Platzhalter verstecken: die Bibliothek soll sie weder neu ersetzen
+    # noch mit ihren eigenen "<Name_1>" verwechseln
+    versteckt = {}
+    for i, ph in enumerate(sorted(mapping, key=len, reverse=True)):
+        versteck = f"<P_{i}>"
+        versteckt[versteck] = ph
+        text = text.replace(ph, versteck)
+    pa = PromptAnonymizer(languages=[language], allow_list=ALLOW + [v.strip("<>") for v in versteckt], model_size=groesse)
     res = pa.anonymize(text, language=language)
     out = res.text
-    for ph, orig in res.mapping.items():
-        new = ph.replace("MyNumber", "Telefon")  # Bibliothek nennt Telefonnummern 'MyNumber'
-        out = out.replace(ph, new)
-        mapping[new] = orig
+    zaehler = {}
+    for ph in mapping:
+        art, _, nr = ph.strip("<>").rpartition("_")
+        if nr.isdigit():
+            zaehler[art] = max(zaehler.get(art, 0), int(nr))
+    # Platzhalter der Bibliothek in eigene, fortlaufende Nummern umbenennen
+    for ph, orig in sorted(res.mapping.items(), key=lambda kv: len(kv[0]), reverse=True):
+        art = ph.strip("<>").rpartition("_")[0].replace("MyNumber", "Telefon")
+        zaehler[art] = zaehler.get(art, 0) + 1
+        neu = f"<{art}_{zaehler[art]}>"
+        out = out.replace(ph, "\0" + neu[1:])  # \0 schützt vor erneutem Ersetzen
+        mapping[neu] = orig
+    out = out.replace("\0", "<")
+    for versteck, ph in versteckt.items():
+        out = out.replace(versteck, ph)
+        for k, v in mapping.items():
+            if versteck in v:  # Treffer, der einen versteckten Platzhalter umschließt
+                mapping[k] = v.replace(versteck, ph)
+    return out, mapping
+
+
+def _fehltreffer_zurueck(text, mapping):
+    """Als Name erkannte Rollen-/Funktionswörter ("Sohn", "Uns") wieder einsetzen."""
+    for ph, orig in list(mapping.items()):
+        if ph.startswith("<Name_") and orig.strip() in ROLLEN:
+            text = text.replace(ph, orig)
+            del mapping[ph]
+    return text, mapping
+
+
+def anonymize(text, language="de"):
+    _offline()
+    out, mapping = _pre_pass(text)
+    for groesse in _modelle():
+        out, mapping = _ner_durchlauf(out, mapping, groesse, language)
     out, mapping = _zeilen_trennen(out, mapping)
+    out, mapping = _fehltreffer_zurueck(out, mapping)
     return _namen_nachziehen(out, mapping)
 
 
