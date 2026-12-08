@@ -1,23 +1,44 @@
 # Anonymisierer (Prototyp)
 Basis: prompt-anonymizer (lokal) + eigene Regeln für IBAN, Straße+Hausnummer, PLZ+Ort.
 Einrichtung:
-  python3 -m venv venv && venv/bin/pip install prompt-anonymizer
+  python3 -m venv venv && venv/bin/pip install -r requirements.txt
   venv/bin/python -m spacy download de_core_news_sm
+  venv/bin/python -m spacy download de_core_news_lg
+  (Beide Modelle laufen nacheinander; jedes findet Namen, die das andere übersieht.)
 Nutzung:
   venv/bin/python anon.py anonymize mail.txt -m mapping.json > mail_anon.txt
-  (anonymen Text an Claude geben, Antwort in antwort.txt speichern)
+  (anonymen Text an deine KI geben, Antwort in antwort.txt speichern)
   venv/bin/python anon.py deanonymize antwort.txt -m mapping.json
 mapping.json enthält echte Daten: nur lokal aufbewahren, danach löschen.
-Bekannte Lücken: Anrede/Rolle ("Sohn") landet im Namen-Platzhalter; Familienbezug geht verloren; Namen immer per Sichtkontrolle prüfen.
+Wird ein voller Name erkannt ("Sabine Müller"), werden auch seine Teile ("Frau Müller") überall ersetzt;
+Anreden und Rollen ("Herr", "Sohnes") bleiben im Text stehen.
+Bekannte Lücken: Schulnamen und Orte ohne PLZ bleiben stehen; Namen immer per Sichtkontrolle prüfen.
 
 ## Oberfläche (ohne Terminal-Befehle pro Mail)
+Windows: Doppelklick auf `start.bat`. Beim ersten Start installiert sie ein eigenes Python 3.12 und alle Pakete
+nach `%LOCALAPPDATA%\Anonymisierer` (ohne Adminrechte), danach öffnet sich der Browser. Fenster schließen beendet das Programm und löscht die Zuordnung.
+Manuell:
   venv/bin/python gui.py   -> öffnet http://127.0.0.1:8765 (nur lokal erreichbar)
-Feld links oben: Original einfügen -> "Anonymisieren". Rechts den anonymen Text kopieren und an Claude geben.
-Unten: Antwort von Claude einfügen -> "Zurückübersetzen". Die Zuordnung liegt nur im Arbeitsspeicher
+Feld links oben: Original einfügen -> "Anonymisieren". Rechts den anonymen Text kopieren und an deine KI geben.
+Unten: Antwort deiner KI einfügen -> "Zurückübersetzen". Die Zuordnung liegt nur im Arbeitsspeicher
 (wird nie als Datei gespeichert); Strg+C im Terminal beendet das Programm und löscht sie.
 
 ## PDF und Word
 In der Oberfläche oben links "Datei wählen" (.pdf, .docx, .txt); der Text erscheint im Feld, dann anonymisieren.
 Auch per Terminal: `python anon.py anonymize brief.docx -m mapping.json`.
-Zusatz: `pip install pypdf python-docx`. Ausgabe ist reiner Text (Layout/Formatierung geht verloren).
+(pypdf und python-docx sind in requirements.txt enthalten.) Ausgabe ist reiner Text (Layout/Formatierung geht verloren).
 Gescannte PDFs ohne Text werden noch nicht gelesen (Texterkennung fehlt).
+
+## Entwicklung und Tests
+  venv/bin/pip install -r requirements-dev.txt
+  venv/bin/pytest
+Die Tests verwenden ausschließlich erfundene Beispieldaten. Echte Dokumente, Testdaten
+und jede `mapping*.json` sind per `.gitignore` ausgeschlossen und gehören nie ins Repository.
+Der Test des Gesamtablaufs (Namenserkennung) wird übersprungen, wenn kein deutsches spaCy-Modell installiert ist.
+
+## Weitergabe an Kolleginnen und Kollegen
+  venv/bin/python werkzeuge/paket_bauen.py   -> dist/Anonymisierer.zip
+Die ZIP enthält nur die Programmdateien, `start.bat` und eine einseitige `Anleitung.docx`.
+Entpacken, `start.bat` doppelklicken, fertig. Zum vollständigen Entfernen den Programmordner und
+`%LOCALAPPDATA%\Anonymisierer` löschen (Python ist dort für den Benutzer installiert und taucht
+auch unter „Apps“ als Python 3.12 auf).

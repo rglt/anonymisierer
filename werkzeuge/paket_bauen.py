@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Baut dist/Anonymisierer.zip zum Weitergeben an Kolleginnen und Kollegen.
+
+Inhalt: Programmdateien, start.bat und eine einseitige Anleitung (Word).
+Aufruf:  python werkzeuge/paket_bauen.py
+"""
+import io
+import zipfile
+from pathlib import Path
+
+import docx
+from docx.shared import Pt, Cm
+
+ROOT = Path(__file__).resolve().parent.parent
+DATEIEN = ["start.bat", "anon.py", "files.py", "gui.py", "requirements.txt"]
+
+ANLEITUNG = [
+    ("h", "Anonymisierer – Kurzanleitung"),
+    ("p", "Das Programm ersetzt in Briefen, E-Mails und Dokumenten Namen, Adressen, Telefonnummern, "
+          "E-Mail-Adressen, Geburtsdaten und Bankdaten durch Platzhalter wie <Name_1>. Den anonymen Text "
+          "kannst du deiner KI geben. Deren Antwort setzt das Programm danach wieder mit den "
+          "echten Namen zusammen. Alles läuft nur auf deinem Rechner, echte Daten verlassen ihn nicht."),
+    ("h2", "Einmalige Einrichtung"),
+    ("n", "ZIP-Datei mit Rechtsklick → „Alle extrahieren …“ entpacken, z. B. in „Dokumente“."),
+    ("n", "Im entpackten Ordner auf start.bat doppelklicken."),
+    ("n", "Zeigt Windows „Der Computer wurde durch Windows geschützt“: auf „Weitere Informationen“ "
+          "und dann „Trotzdem ausführen“ klicken."),
+    ("n", "Beim ersten Start richtet sich das Programm selbst ein (Internet nötig, etwa 600 MB, "
+          "5 bis 10 Minuten). Das schwarze Fenster dabei nicht schließen. Adminrechte sind nicht nötig."),
+    ("h2", "Benutzen"),
+    ("n", "start.bat doppelklicken. Der Browser öffnet sich mit dem Anonymisierer."),
+    ("n", "Links oben den Originaltext einfügen oder mit „Datei wählen“ ein PDF/Word-Dokument laden, "
+          "dann „Anonymisieren“ klicken."),
+    ("n", "Den anonymen Text rechts durchlesen: Steht noch ein Name im Klartext? Dann von Hand ersetzen. "
+          "Danach „Kopieren“ und in die KI einfügen."),
+    ("n", "Die Antwort der KI unten links einfügen und „Zurückübersetzen“ klicken. Rechts steht der fertige "
+          "Text mit den echten Namen."),
+    ("n", "Zum Beenden das schwarze Fenster schließen. Dabei wird die Zuordnung der Namen gelöscht."),
+    ("h2", "Gut zu wissen"),
+    ("b", "Das Programm findet die allermeisten, aber nicht garantiert alle Namen. Ein kurzer Blick vor dem "
+          "Weitergeben ist Pflicht."),
+    ("b", "Schulnamen, Beträge und Ortsnamen ohne Postleitzahl bleiben absichtlich stehen."),
+    ("b", "Der Platzhalter-Text funktioniert nur, solange das Fenster offen ist. Nach dem Schließen lässt "
+          "sich eine KI-Antwort nicht mehr zurückübersetzen."),
+    ("b", "Bei einer Fehlermeldung im schwarzen Fenster: abfotografieren und an die Person schicken, "
+          "von der du das Programm bekommen hast."),
+]
+
+
+def anleitung_docx() -> bytes:
+    d = docx.Document()
+    for s in d.sections:
+        s.top_margin = s.bottom_margin = Cm(1.8)
+        s.left_margin = s.right_margin = Cm(2.0)
+    d.styles["Normal"].font.size = Pt(10.5)
+    nr = 0
+    for art, text in ANLEITUNG:
+        if art == "h":
+            d.add_heading(text, level=1)
+        elif art == "h2":
+            d.add_heading(text, level=2)
+            nr = 0  # Nummerierung je Abschnitt neu beginnen
+        elif art == "n":
+            nr += 1
+            p = d.add_paragraph(f"{nr}.\t{text}")
+            p.paragraph_format.left_indent = Cm(0.75)
+            p.paragraph_format.first_line_indent = Cm(-0.75)
+            p.paragraph_format.tab_stops.add_tab_stop(Cm(0.75))
+        elif art == "b":
+            d.add_paragraph(text, style="List Bullet")
+        else:
+            d.add_paragraph(text)
+    buf = io.BytesIO()
+    d.save(buf)
+    return buf.getvalue()
+
+
+def main():
+    ziel = ROOT / "dist" / "Anonymisierer.zip"
+    ziel.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in DATEIEN:
+            z.write(ROOT / f, f"Anonymisierer/{f}")
+        z.writestr("Anonymisierer/Anleitung.docx", anleitung_docx())
+    print(ziel)
+
+
+if __name__ == "__main__":
+    main()
