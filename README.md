@@ -8,7 +8,9 @@ Nutzung:
   (anonymen Text an Claude geben, Antwort in antwort.txt speichern)
   venv/bin/python anon.py deanonymize antwort.txt -m mapping.json
 mapping.json enthält echte Daten: nur lokal aufbewahren, danach löschen.
-Bekannte Lücken: Anrede/Rolle ("Sohn") landet im Namen-Platzhalter; Familienbezug geht verloren; Namen immer per Sichtkontrolle prüfen.
+Wird ein voller Name erkannt ("Sabine Müller"), werden auch seine Teile ("Frau Müller") überall ersetzt;
+Anreden und Rollen ("Herr", "Sohnes") bleiben im Text stehen.
+Bekannte Lücken: Schulnamen und Orte ohne PLZ bleiben stehen; Namen immer per Sichtkontrolle prüfen.
 
 ## Oberfläche (ohne Terminal-Befehle pro Mail)
 Windows: Doppelklick auf `start.bat`. Beim ersten Start richtet sie alles ein (Python 3 muss installiert sein),

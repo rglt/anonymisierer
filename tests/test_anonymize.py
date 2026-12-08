@@ -16,3 +16,10 @@ def test_name_und_adresse_verschwinden_und_kommen_zurueck():
     for geheim in ["Erika Beispiel", "Probeallee 7", "12345 Musterstadt"]:
         assert geheim not in out
     assert deanonymize(out, m) == TEXT
+
+
+def test_nachname_allein_wird_ersetzt():
+    text = "Liebe Frau Erika Mustermann, Ihr Sohn Jonas fehlt heute. Frau Mustermann, bitte melden Sie sich."
+    out, m = anonymize(text)
+    assert "Mustermann" not in out
+    assert deanonymize(out, m) == text

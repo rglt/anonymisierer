@@ -76,3 +76,20 @@ def test_ohne_personendaten_unveraendert():
 def test_hausnummer_mit_buchstabe(adresse):
     out, m = _pre_pass(f"Neu: {adresse}, ab Montag")
     assert m == {"<Strasse_1>": adresse}
+
+
+def test_namensteile_werden_nachgezogen():
+    from anon import _namen_nachziehen
+    text = "Sehr geehrte Frau Probe, Ihre Tochter <Name_1> und <Name_2>. Frau Probe und Herr Beispiel."
+    m = {"<Name_1>": "Mia Probe", "<Name_2>": "Herr Bert Beispiel"}
+    out, m = _namen_nachziehen(text, m)
+    assert "Probe" not in out and "Beispiel" not in out
+    assert "Herr <Name_2>" in out and m["<Name_2>"] == "Bert Beispiel"
+    assert deanonymize(out, m) == text.replace("<Name_1>", "Mia Probe").replace("<Name_2>", "Herr Bert Beispiel")
+
+
+def test_rollenwoerter_bleiben_stehen():
+    from anon import _namen_nachziehen
+    out, m = _namen_nachziehen("wegen Ihres <Name_1>", {"<Name_1>": "Sohnes Tim Muster"})
+    assert out == "wegen Ihres Sohnes <Name_1>"
+    assert m["<Name_1>"] == "Tim Muster"
