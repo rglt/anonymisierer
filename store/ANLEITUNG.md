@@ -2,9 +2,8 @@
 
 Der Bau läuft automatisch auf GitHub. Von Hand bleiben nur die Schritte, die ein Konto oder deine Angaben brauchen.
 
-**Stand 27.12.2026:** Konto (SensIQLabs), Name „Anonymisierer“ (Store-ID 9P1PTZJN7W7V) und Paket-Identität sind
-eingerichtet. Preis, Eigenschaften, Datenschutz, Altersfreigabe und deutscher Eintrag sind im Entwurf ausgefüllt.
-Es fehlen: Paket hochladen, Begründung für `runFullTrust`, Einreichen.
+**Stand 28.12.2026:** Version 1.0.0 ist unter SensIQLabs eingereicht (Store-ID 9P1PTZJN7W7V) und wird nach bestandener
+Prüfung automatisch veröffentlicht. Für spätere Versionen gelten die folgenden Schritte.
 
 ## 1. Paket bauen lassen
 
