@@ -20,5 +20,6 @@ a = Analysis([str(ROOT / "app.py")], pathex=[str(ROOT)], datas=datas, binaries=b
 # Ausgepackte Word-Vorlage (enthält "[Content_Types].xml", in MSIX-Paketen verboten) und Quelltexte weglassen
 a.datas = [d for d in a.datas if "default-docx-template" not in d[0] and not d[0].endswith((".pyx", ".pxd", ".cpp", ".c", ".hh", ".h"))]
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, exclude_binaries=True, name="Anonymisierer", console=False, icon=str(ROOT / "store" / "app.ico"))
+exe = EXE(pyz, a.scripts, exclude_binaries=True, name="Anonymisierer", console=False,
+          icon=str(ROOT / "store" / "app.ico"), manifest=str(ROOT / "store" / "app.exe.manifest"))
 coll = COLLECT(exe, a.binaries, a.datas, name="Anonymisierer")

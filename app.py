@@ -8,7 +8,7 @@ Prüfläufe für den automatischen Bau (beenden sich selbst, Rückgabewert 0 = i
   Anonymisierer.exe --pruefen ergebnis.json     Erkennung, PDF- und Word-Import ohne Fenster
   Anonymisierer.exe --fenstertest ergebnis.json Fenster öffnen und einmal durchklicken
 """
-import io, json, os, sys, time, traceback
+import io, json, sys, time, traceback
 
 from dienst import Dienst, VERSION
 from gui import seite
@@ -67,6 +67,8 @@ def _durchklicken(fenster, e, info):
         return False
     try:
         _pruefe(e, warte("document.readyState==='complete' && laden.hidden"), "Modelle geladen")
+        if sys.platform == "win32":
+            _pruefe(e, getattr(fenster.native.browser, "abgesichert", False), "Fenster abgesichert")
         fenster.evaluate_js("orig.value=" + json.dumps(PROBE) + ";b1.click();0")
         _pruefe(e, warte("anon.value.includes('<Name_1>') && !b1.disabled"), "Anonymisieren klappt")
         text = fenster.evaluate_js("anon.value") or ""
@@ -104,8 +106,14 @@ MENUE = {"undo", "redo", "cut", "copy", "paste", "pasteAndMatchStyle", "selectAl
 
 def _fenster_absichern():
     """WebView2 einstellen: offline, kein Autofill, Rechtsklick nur mit Bearbeiten-Befehlen."""
-    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = OHNE_INTERNET
     from webview.platforms.edgechromium import EdgeChrome
+    # pywebview bietet für eigene Startschalter keine Einstellung an. Darum wird die eine feste Zeichenkette
+    # in dessen Fensterklasse ergänzt (Version in requirements-app.txt festgelegt). Fehlt sie, startet die App nicht.
+    alt, code = "--disable-features=ElasticOverscroll", EdgeChrome.__init__.__code__
+    if alt not in code.co_consts:
+        raise RuntimeError("Das Fenster konnte nicht vom Internet getrennt werden (unbekannte pywebview-Version).")
+    EdgeChrome.__init__.__code__ = code.replace(
+        co_consts=tuple(f"{alt} {OHNE_INTERNET}" if c == alt else c for c in code.co_consts))
     vorher = EdgeChrome.on_webview_ready
 
     def menue(sender, args):
@@ -125,6 +133,7 @@ def _fenster_absichern():
             if hasattr(kern.Settings, name):
                 setattr(kern.Settings, name, wert)
         kern.ContextMenuRequested += menue
+        self.abgesichert = True
 
     EdgeChrome.on_webview_ready = bereit
 

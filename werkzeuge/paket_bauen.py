@@ -29,10 +29,10 @@ ANLEITUNG = [
           "5 bis 10 Minuten). Das schwarze Fenster dabei nicht schließen. Adminrechte sind nicht nötig."),
     ("h2", "Benutzen"),
     ("n", "start.bat doppelklicken. Der Browser öffnet sich mit dem Anonymisierer."),
-    ("n", "Links oben den Originaltext einfügen oder mit „Datei wählen“ ein PDF/Word-Dokument laden, "
+    ("n", "Links oben den Originaltext einfügen oder mit „Datei wählen“ ein PDF, Word-Dokument oder eine E-Mail laden, "
           "dann „Anonymisieren“ klicken."),
-    ("n", "Den anonymen Text rechts durchlesen: Steht noch ein Name im Klartext? Dann von Hand ersetzen. "
-          "Danach „Kopieren“ und in die KI einfügen."),
+    ("n", "Den anonymen Text rechts durchlesen: Steht noch ein Name im Klartext? Markieren und "
+          "„Markiertes ersetzen“ klicken. Danach „Kopieren“ und in die KI einfügen."),
     ("n", "Die Antwort der KI unten links einfügen und „Zurückübersetzen“ klicken. Rechts steht der fertige "
           "Text mit den echten Namen."),
     ("n", "Zum Beenden das schwarze Fenster schließen. Dabei wird die Zuordnung der Namen gelöscht."),
@@ -45,7 +45,7 @@ ANLEITUNG = [
     ("h2", "Gut zu wissen"),
     ("b", "Das Programm findet die allermeisten, aber nicht garantiert alle Namen. Ein kurzer Blick vor dem "
           "Weitergeben ist Pflicht."),
-    ("b", "Schulnamen, Beträge und Ortsnamen ohne Postleitzahl bleiben absichtlich stehen."),
+    ("b", "Schulnamen, Beträge und manche Ortsnamen ohne Postleitzahl bleiben stehen."),
     ("b", "Der Platzhalter-Text funktioniert nur, solange das Fenster offen ist. Nach dem Schließen lässt "
           "sich eine KI-Antwort nicht mehr zurückübersetzen."),
     ("b", "Bei einer Fehlermeldung im schwarzen Fenster: abfotografieren und an die Person schicken, "

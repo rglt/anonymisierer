@@ -54,6 +54,13 @@ jobs:
         run: |
           $pkg = Get-AppxPackage Anonymisierer.Test
           $aus = "$PWD\pruefung"
+          # Firewall: App und WebView2 dürfen nicht hinaus, jeder Versuch wird protokolliert
+          $log = "$env:SystemRoot\System32\LogFiles\Firewall\anonymisierer.log"
+          Set-NetFirewallProfile -All -Enabled True -LogBlocked True -LogAllowed False -LogFileName $log -LogMaxSizeKilobytes 8192
+          $wv = Get-ChildItem 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe' | ForEach-Object FullName
+          foreach ($prog in @("$($pkg.InstallLocation)\Anonymisierer.exe") + $wv) {
+            New-NetFirewallRule -DisplayName "Test $prog" -Direction Outbound -Action Block -Program $prog | Out-Null
+          }
           Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId Anonymisierer -Command "$($pkg.InstallLocation)\Anonymisierer.exe" -Args "--fenstertest `"$aus\fenster.json`" 15"
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           for ($i = 0; $i -lt 90 -and -not (Test-Path $aus\fenster.json); $i++) {
@@ -65,17 +72,28 @@ jobs:
             if ((Get-Process Anonymisierer -ErrorAction SilentlyContinue) -and $i -gt 3) { Copy-Item "$aus\bild.png" "$aus\bild_offen.png" -Force }
             $ids = (Get-Process Anonymisierer, msedgewebview2 -ErrorAction SilentlyContinue).Id
             if ($ids) {
-              Get-NetTCPConnection -OwningProcess $ids -ErrorAction SilentlyContinue | Out-String | Add-Content "$aus\netzwerk.txt"
-              Get-NetUDPEndpoint -OwningProcess $ids -ErrorAction SilentlyContinue | Out-String | Add-Content "$aus\udp.txt"
-              Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | ForEach-Object CommandLine | Out-File "$aus\webview2.txt" -Encoding utf8
+              Get-NetTCPConnection -OwningProcess $ids -ErrorAction SilentlyContinue | ForEach-Object { "TCP $($_.LocalAddress):$($_.LocalPort) > $($_.RemoteAddress):$($_.RemotePort) $($_.State) PID $($_.OwningProcess)" } | Add-Content "$aus\netzwerk.txt"
+              Get-NetUDPEndpoint -OwningProcess $ids -ErrorAction SilentlyContinue | ForEach-Object { "UDP $($_.LocalAddress):$($_.LocalPort) PID $($_.OwningProcess)" } | Add-Content "$aus\udp.txt"
+              Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | ForEach-Object { "PID $($_.ProcessId): $($_.CommandLine)" } | Add-Content "$aus\webview2.txt"
             }
           }
           if (-not (Test-Path $aus\fenster.json)) { Write-Error 'Fenstertest ohne Ergebnis'; exit 1 }
           Get-Content $aus\fenster.json -Encoding utf8
-          if ((Test-Path $aus\netzwerk.txt) -and (Get-Content $aus\netzwerk.txt -Raw).Trim()) { Get-Content $aus\netzwerk.txt; Write-Error 'Die App hat Netzwerkverbindungen oder offene Ports'; exit 1 }
-          'Keine TCP-Verbindungen und keine offenen Ports von App und WebView2 gefunden.'
-          if (Test-Path $aus\udp.txt) { 'UDP:'; (Get-Content $aus\udp.txt -Raw).Trim() }
-          'WebView2 offline gestartet: ' + [bool](Select-String -Path $aus\webview2.txt -Pattern 'host-resolver-rules' -Quiet)
+          'WebView2-Prozesse:'; Get-Content $aus\webview2.txt | Sort-Object -Unique | ForEach-Object { $_.Substring(0, [Math]::Min(700, $_.Length)) }
+          if (-not (Select-String -Path $aus\webview2.txt -SimpleMatch 'NOTFOUND' -Quiet)) { Write-Error 'WebView2 lief ohne Internetsperre'; exit 1 }
+          if ((Test-Path $aus\netzwerk.txt) -and (Get-Content $aus\netzwerk.txt -Raw)) { Get-Content $aus\netzwerk.txt | Sort-Object -Unique; Write-Error 'Die App hat TCP-Verbindungen oder offene Ports'; exit 1 }
+          'Keine TCP-Verbindungen und keine offenen Ports von App und WebView2.'
+          if (Test-Path $aus\udp.txt) { Get-Content $aus\udp.txt | Sort-Object -Unique }
+          Start-Sleep 3
+          Set-NetFirewallProfile -All -LogBlocked False
+          if (Test-Path $log) { Copy-Item $log $aus\firewall.txt; 'Von der Firewall blockiert (ausgehend, nicht lokal):'; Select-String -Path $aus\firewall.txt -Pattern ' DROP .* SEND' | ForEach-Object Line | Select-Object -First 20; 'Ende der Firewall-Liste' } else { 'Kein Firewall-Protokoll vorhanden.' }
+          Get-NetFirewallRule -DisplayName 'Test *' | Remove-NetFirewallRule
+          # Bild des Fensters ins Protokoll (verkleinert), damit man es ohne Download ansehen kann
+          if (Test-Path $aus\bild_offen.png) {
+            $g = [System.Drawing.Image]::FromFile("$aus\bild_offen.png"); $k = New-Object System.Drawing.Bitmap $g, 800, ([int](800 * $g.Height / $g.Width))
+            $k.Save("$aus\klein.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg); $g.Dispose(); $k.Dispose()
+            $t = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$aus\klein.jpg")); for ($i = 0; $i -lt $t.Length; $i += 900) { 'BILD:' + $t.Substring($i, [Math]::Min(900, $t.Length - $i)) }
+          }
           if (-not (Get-Content $aus\fenster.json -Encoding utf8 -Raw | ConvertFrom-Json).ok) { exit 1 }
       - name: Windows App Certification Kit
         continue-on-error: true

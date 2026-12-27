@@ -40,8 +40,8 @@ rechtlich meist pseudonymisiert und nicht vollständig anonym: Aus dem Zusammenh
 
 ## Deine Rechte
 
-Weil wir keine Daten von dir erhalten, können wir auch keine auskunftspflichtigen Daten zu dir speichern. Fragen
-beantworten wir unter der oben genannten Adresse. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.
+Über die App erhalten und speichern wir keine Daten von dir. Fragen beantworten wir unter der oben genannten Adresse.
+Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.
 
 ## Änderungen
 
