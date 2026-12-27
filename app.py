@@ -138,6 +138,19 @@ def _fenster_absichern():
     EdgeChrome.on_webview_ready = bereit
 
 
+def _kleiner_bildschirm(breite, hoehe):
+    """Passt das Fenster bei der eingestellten Skalierung nicht auf den Bildschirm?"""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    u = ctypes.windll.user32
+    try:
+        faktor = u.GetDpiForSystem() / 96
+    except AttributeError:
+        faktor = 1
+    return u.GetSystemMetrics(0) / faktor < breite + 40 or u.GetSystemMetrics(1) / faktor < hoehe + 80
+
+
 def fenster_oeffnen(test=None):
     import webview
     if _webview2_fehlt():
@@ -146,8 +159,11 @@ def fenster_oeffnen(test=None):
         _fenster_absichern()
     dienst = Dienst()
     dienst.vorladen()
+    webview.settings["ALLOW_FILE_URLS"] = False
+    breite, hoehe = 1240, 900
     f = webview.create_window("Anonymisierer", html=seite(fenster=True), js_api=Bruecke(dienst),
-                              width=1240, height=900, min_size=(420, 560), text_select=True)
+                              width=breite, height=hoehe, min_size=(420, 560), text_select=True,
+                              maximized=_kleiner_bildschirm(breite, hoehe), on_top=bool(test))
     # private_mode: Das Fenster legt keine Eingaben, Cookies oder Verläufe auf der Festplatte ab
     if test:
         webview.start(_durchklicken, (f, *test), private_mode=True)
