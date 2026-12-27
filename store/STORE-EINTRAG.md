@@ -41,9 +41,9 @@ Steht im Partner Center unter „Eigenschaften“ direkt als Text, inhaltlich wi
 https://sensiqlabs.de
 info@sensiqlabs.de
 
-## Begründung für runFullTrust (auf Englisch einfügen)
+## Begründung für runFullTrust (auf Englisch, höchstens 500 Zeichen)
 
-This is a packaged Win32 desktop application written in Python (PyInstaller). It runs its local German language models as native code inside a full-trust desktop process and shows its user interface in a WebView2 window. A desktop (Win32) application cannot run without the runFullTrust capability. The app does not use elevated rights, does not install services or drivers, does not change system settings and makes no network connections.
+Packaged Win32 desktop app (Python, Windows.FullTrustApplication entry point). Such apps cannot run without runFullTrust. It loads native language-model libraries in its own desktop process and shows its UI in a WebView2 window. It replaces personal details in German texts with placeholders, locally in memory. It reads only pasted text and files the user selects. No admin rights, no services or drivers, no system changes, no background activity, no network connections.
 
 ## Hinweise für die Prüfer (auf Englisch einfügen)
 
