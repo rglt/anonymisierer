@@ -1,0 +1,117 @@
+name: Store-Paket
+# Baut die Windows-App, testet sie (Erkennung, Fenster, Installation) und packt sie
+# als MSIX für den Microsoft Store. Ergebnis: auf der Seite des Laufs unter "Artifacts".
+# Von Hand starten: Actions > Store-Paket > Run workflow.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["*.py", "vornamen.txt", "requirements*.txt", "store/**", "werkzeuge/msix_bauen.py", ".github/workflows/store.yml"]
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Pakete und Sprachmodelle
+        run: |
+          pip install -r requirements-app.txt
+          python -m spacy download de_core_news_sm
+          python -m spacy download de_core_news_lg
+      - name: App bauen
+        run: pyinstaller --noconfirm store/anonymisierer.spec
+      - name: App prüfen (ohne Fenster)
+        run: |
+          New-Item -ItemType Directory -Force pruefung | Out-Null
+          $p = Start-Process dist/Anonymisierer/Anonymisierer.exe -ArgumentList '--pruefen','pruefung/kern.json' -PassThru -Wait
+          Get-Content pruefung/kern.json -Encoding utf8
+          exit $p.ExitCode
+      - name: Paket mit Test-Identität bauen, signieren und installieren
+        run: |
+          python werkzeuge/msix_bauen.py --test
+          if ($LASTEXITCODE) { exit 1 }
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=Anonymisierer-Test' -KeyUsage DigitalSignature -FriendlyName Test -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath test.cer | Out-Null
+          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint dist\Anonymisierer-Test.msix
+          if ($LASTEXITCODE) { exit 1 }
+          Add-AppxPackage -Path dist\Anonymisierer-Test.msix
+          Get-AppxPackage Anonymisierer.Test | Format-List Name, Version, Architecture, PackageFamilyName, Status
+      - name: Installierte App bedienen (Fenstertest)
+        run: |
+          $pkg = Get-AppxPackage Anonymisierer.Test
+          $aus = "$PWD\pruefung"
+          Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId Anonymisierer -Command "$($pkg.InstallLocation)\Anonymisierer.exe" -Args "--fenstertest `"$aus\fenster.json`" 15"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          for ($i = 0; $i -lt 90 -and -not (Test-Path $aus\fenster.json); $i++) {
+            Start-Sleep 2
+            $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
+            [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [System.Drawing.Point]::Empty, $s.Size)
+            $b.Save("$aus\bild.png"); $b.Dispose()
+            if ((Get-Process Anonymisierer -ErrorAction SilentlyContinue) -and $i -gt 3) { Copy-Item "$aus\bild.png" "$aus\bild_offen.png" -Force }
+            $ids = (Get-Process Anonymisierer -ErrorAction SilentlyContinue).Id
+            if ($ids) { Get-NetTCPConnection -OwningProcess $ids -ErrorAction SilentlyContinue | Out-String | Add-Content "$aus\netzwerk.txt" }
+          }
+          if (-not (Test-Path $aus\fenster.json)) { Write-Error 'Fenstertest ohne Ergebnis'; exit 1 }
+          Get-Content $aus\fenster.json -Encoding utf8
+          if ((Test-Path $aus\netzwerk.txt) -and (Get-Content $aus\netzwerk.txt -Raw).Trim()) { Get-Content $aus\netzwerk.txt; Write-Error 'Die App hat Netzwerkverbindungen oder offene Ports'; exit 1 }
+          'Keine Netzwerkverbindungen und keine offenen Ports der App gefunden.'
+          if (-not (Get-Content $aus\fenster.json -Encoding utf8 -Raw | ConvertFrom-Json).ok) { exit 1 }
+      - name: Windows App Certification Kit
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          $wack = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $wack)) { 'WACK ist auf diesem Rechner nicht installiert.'; exit 0 }
+          Get-AppxPackage Anonymisierer.Test | Remove-AppxPackage
+          & $wack reset | Out-Null
+          & $wack test -appxpackagepath "$PWD\dist\Anonymisierer-Test.msix" -reportoutputpath "$PWD\pruefung\wack.xml" | Select-Object -Last 15
+          if (Test-Path pruefung\wack.xml) {
+            [xml]$x = Get-Content pruefung\wack.xml
+            "Gesamt: $($x.REPORT.OVERALL_RESULT)"
+            $x.SelectNodes('//TEST') | ForEach-Object { "{0,-8} {1} (optional: {2})" -f $_.RESULT.InnerText, $_.NAME, $_.OPTIONAL }
+            $x.SelectNodes('//TEST[RESULT!="PASS"]//MESSAGE') | ForEach-Object { "  > " + $_.TEXT } | Select-Object -First 40
+          }
+      - name: Paket für den Store bauen
+        id: store
+        run: |
+          python -c "import sys; sys.path.insert(0,'werkzeuge'); import msix_bauen as m; sys.exit(0 if m.ausgefuellt(m.identitaet()) else 3)"
+          if ($LASTEXITCODE -eq 3) {
+            '::warning::store/identitaet.json ist noch nicht ausgefüllt. Es wird nur die Testversion bereitgestellt.'
+            exit 0
+          }
+          python werkzeuge/msix_bauen.py
+          if ($LASTEXITCODE) { exit 1 }
+          'fertig=ja' >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Pruefberichte
+          path: pruefung
+      - name: Testversion ablegen (entpacken und Anonymisierer.exe starten)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anonymisierer-Testversion
+          path: dist/Anonymisierer
+          retention-days: 14
+      - name: Store-Paket ablegen
+        if: steps.store.outputs.fertig == 'ja'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anonymisierer-Store-Paket
+          path: dist/Anonymisierer.msix
+          compression-level: 0

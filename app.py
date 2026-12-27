@@ -81,8 +81,24 @@ def _durchklicken(fenster, e, info):
     fenster.destroy()
 
 
+def _webview2_fehlt():
+    """Auf sehr alten Windows-10-Rechnern kann die WebView2-Komponente von Microsoft fehlen."""
+    if sys.platform != "win32":
+        return False
+    from webview.platforms.winforms import _is_chromium
+    if _is_chromium():
+        return False
+    import ctypes
+    ctypes.windll.user32.MessageBoxW(
+        None, "Für die Anzeige fehlt die Microsoft-Komponente „WebView2 Runtime“.\n\nBitte über Windows Update oder von "
+        "microsoft.com installieren und den Anonymisierer danach erneut starten.", "Anonymisierer", 0x30)
+    return True
+
+
 def fenster_oeffnen(test=None):
     import webview
+    if _webview2_fehlt():
+        return
     dienst = Dienst()
     dienst.vorladen()
     f = webview.create_window("Anonymisierer", html=seite(fenster=True), js_api=Bruecke(dienst),

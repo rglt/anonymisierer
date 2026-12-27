@@ -1,0 +1,7 @@
+{
+  "Hinweis": "Die drei Werte stehen im Partner Center unter Produktverwaltung > Produktidentitaet. Genau so uebernehmen.",
+  "Name": "HIER-Package-Identity-Name",
+  "Publisher": "CN=HIER-Package-Identity-Publisher",
+  "PublisherDisplayName": "HIER-Publisher-display-name",
+  "AppName": "Anonymisierer"
+}
