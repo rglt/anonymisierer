@@ -63,13 +63,19 @@ jobs:
             [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [System.Drawing.Point]::Empty, $s.Size)
             $b.Save("$aus\bild.png"); $b.Dispose()
             if ((Get-Process Anonymisierer -ErrorAction SilentlyContinue) -and $i -gt 3) { Copy-Item "$aus\bild.png" "$aus\bild_offen.png" -Force }
-            $ids = (Get-Process Anonymisierer -ErrorAction SilentlyContinue).Id
-            if ($ids) { Get-NetTCPConnection -OwningProcess $ids -ErrorAction SilentlyContinue | Out-String | Add-Content "$aus\netzwerk.txt" }
+            $ids = (Get-Process Anonymisierer, msedgewebview2 -ErrorAction SilentlyContinue).Id
+            if ($ids) {
+              Get-NetTCPConnection -OwningProcess $ids -ErrorAction SilentlyContinue | Out-String | Add-Content "$aus\netzwerk.txt"
+              Get-NetUDPEndpoint -OwningProcess $ids -ErrorAction SilentlyContinue | Out-String | Add-Content "$aus\udp.txt"
+              Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | ForEach-Object CommandLine | Out-File "$aus\webview2.txt" -Encoding utf8
+            }
           }
           if (-not (Test-Path $aus\fenster.json)) { Write-Error 'Fenstertest ohne Ergebnis'; exit 1 }
           Get-Content $aus\fenster.json -Encoding utf8
           if ((Test-Path $aus\netzwerk.txt) -and (Get-Content $aus\netzwerk.txt -Raw).Trim()) { Get-Content $aus\netzwerk.txt; Write-Error 'Die App hat Netzwerkverbindungen oder offene Ports'; exit 1 }
-          'Keine Netzwerkverbindungen und keine offenen Ports der App gefunden.'
+          'Keine TCP-Verbindungen und keine offenen Ports von App und WebView2 gefunden.'
+          if (Test-Path $aus\udp.txt) { 'UDP:'; (Get-Content $aus\udp.txt -Raw).Trim() }
+          'WebView2 offline gestartet: ' + [bool](Select-String -Path $aus\webview2.txt -Pattern 'host-resolver-rules' -Quiet)
           if (-not (Get-Content $aus\fenster.json -Encoding utf8 -Raw | ConvertFrom-Json).ok) { exit 1 }
       - name: Windows App Certification Kit
         continue-on-error: true

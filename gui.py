@@ -11,7 +11,8 @@ from dienst import Dienst, VERSION
 
 PORT = 8765
 MAX_BYTES = 80_000_000
-PAGE = """<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+# spellcheck=false ist Absicht: Die erweiterte Rechtschreibprüfung von Chrome und Edge schickt Eingaben ins Internet.
+PAGE = """<!doctype html><html lang=de translate=no><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'__EVAL__; img-src data:; connect-src __CONNECT__; base-uri 'none'; form-action 'none'">
 <title>Anonymisierer</title>
 <link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23101944' d='M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z'/%3E%3C/svg%3E">
@@ -72,10 +73,10 @@ footer{max-width:1140px;margin:auto;padding:0 20px 30px;color:var(--leise);font-
 <div class=row><div>
 <label class=datei id=zone><input type=file id=file accept=".pdf,.docx,.txt,.eml,.csv,.md" onchange="load(this.files[0]);this.value=''"><span aria-hidden=true>📄</span><span><b>Datei wählen</b> oder hierher ziehen <small>(PDF, Word, E-Mail oder Text)</small></span></label>
 <label class=titel for=orig>Original mit echten Daten</label>
-<textarea id=orig placeholder="Text mit echten Daten hier einfügen …"></textarea>
+<textarea spellcheck=false autocomplete=off data-gramm=false id=orig placeholder="Text mit echten Daten hier einfügen …"></textarea>
 <div class=aktionen><button class=haupt id=b1 onclick="anonymisieren(this)">Anonymisieren</button><span id=laden class=unter style="margin:0;align-self:center" hidden>Sprachmodelle werden geladen …</span></div></div>
 <div><label class=titel for=anon>Anonymisierter Text (für deine KI)</label>
-<textarea id=anon placeholder="Hier erscheint der Text mit Platzhaltern wie <Name_1>"></textarea>
+<textarea spellcheck=false autocomplete=off data-gramm=false id=anon placeholder="Hier erscheint der Text mit Platzhaltern wie <Name_1>"></textarea>
 <div class=aktionen><button onclick="kopieren(anon)">Kopieren</button>
 <button class=leise onclick="markiertes()" title="Einen übersehenen Namen im Text markieren und hier klicken">Markiertes ersetzen</button></div></div></div>
 <details id=kontrolle><summary>Kontrolle: Das wurde ersetzt</summary>
@@ -85,10 +86,10 @@ footer{max-width:1140px;margin:auto;padding:0 20px 30px;color:var(--leise);font-
 <section class=karte><h2><span class=nr>2</span>Antwort deiner KI zurückübersetzen</h2>
 <p class=unter>Antwort mit Platzhaltern einfügen, dann auf „Zurückübersetzen“ klicken. Die echten Namen werden wieder eingesetzt.</p>
 <div class=row><div><label class=titel for=reply>Antwort deiner KI</label>
-<textarea id=reply placeholder="Antwort deiner KI mit Platzhaltern hier einfügen …"></textarea>
+<textarea spellcheck=false autocomplete=off data-gramm=false id=reply placeholder="Antwort deiner KI mit Platzhaltern hier einfügen …"></textarea>
 <div class=aktionen><button class=haupt onclick="zurueck(this)">Zurückübersetzen</button></div></div>
 <div><label class=titel for=final>Fertiger Text mit echten Daten</label>
-<textarea id=final placeholder="Hier erscheint der fertige Text"></textarea>
+<textarea spellcheck=false autocomplete=off data-gramm=false id=final placeholder="Hier erscheint der fertige Text"></textarea>
 <div class=aktionen><button onclick="kopieren(final)">Kopieren</button>
 <button class=leise id=weg onclick="loeschen()">Alles löschen</button></div></div></div>
 <p class=warnung id=offen role=alert hidden></p>

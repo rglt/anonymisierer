@@ -8,7 +8,7 @@ Prüfläufe für den automatischen Bau (beenden sich selbst, Rückgabewert 0 = i
   Anonymisierer.exe --pruefen ergebnis.json     Erkennung, PDF- und Word-Import ohne Fenster
   Anonymisierer.exe --fenstertest ergebnis.json Fenster öffnen und einmal durchklicken
 """
-import io, json, sys, time, traceback
+import io, json, os, sys, time, traceback
 
 from dienst import Dienst, VERSION
 from gui import seite
@@ -95,10 +95,46 @@ def _webview2_fehlt():
     return True
 
 
+# Der Browser-Baustein von Windows (WebView2) zeigt nur die Oberfläche an. Diese Schalter nehmen ihm
+# jede Namensauflösung und alle Hintergrunddienste: Er kann keine Internetadresse mehr erreichen.
+OHNE_INTERNET = ('--host-resolver-rules="MAP * ~NOTFOUND" --disable-background-networking --disable-component-update '
+                 '--disable-domain-reliability --disable-sync --no-pings --disable-breakpad')
+MENUE = {"undo", "redo", "cut", "copy", "paste", "pasteAndMatchStyle", "selectAll"}
+
+
+def _fenster_absichern():
+    """WebView2 einstellen: offline, kein Autofill, Rechtsklick nur mit Bearbeiten-Befehlen."""
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = OHNE_INTERNET
+    from webview.platforms.edgechromium import EdgeChrome
+    vorher = EdgeChrome.on_webview_ready
+
+    def menue(sender, args):
+        for i in reversed(range(args.MenuItems.Count)):
+            if args.MenuItems[i].Name not in MENUE:  # z. B. "Im Web suchen" gar nicht erst anbieten
+                args.MenuItems.RemoveAt(i)
+        if not args.MenuItems.Count:
+            args.Handled = True
+
+    def bereit(self, sender, args):
+        vorher(self, sender, args)
+        if not args.IsSuccess:
+            return
+        kern = sender.CoreWebView2
+        for name, wert in (("AreDefaultContextMenusEnabled", True), ("IsPasswordAutosaveEnabled", False),
+                           ("IsGeneralAutofillEnabled", False), ("IsReputationCheckingRequired", False)):
+            if hasattr(kern.Settings, name):
+                setattr(kern.Settings, name, wert)
+        kern.ContextMenuRequested += menue
+
+    EdgeChrome.on_webview_ready = bereit
+
+
 def fenster_oeffnen(test=None):
     import webview
     if _webview2_fehlt():
         return
+    if sys.platform == "win32":
+        _fenster_absichern()
     dienst = Dienst()
     dienst.vorladen()
     f = webview.create_window("Anonymisierer", html=seite(fenster=True), js_api=Bruecke(dienst),
