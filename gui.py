@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Lokale Oberfläche (Design angelehnt an sensiqlabs.de, ohne externe Ressourcen). Start: python gui.py  -> http://127.0.0.1:8765
-Nur auf diesem Rechner erreichbar. Die Zuordnung bleibt im Arbeitsspeicher
-und wird nie auf die Festplatte geschrieben; Beenden des Programms löscht sie."""
-import json, webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from anon import anonymize, deanonymize
-from files import extract_text
-from urllib.parse import unquote
+"""Lokale Oberfläche im Browser (Design angelehnt an sensiqlabs.de, ohne externe Ressourcen).
+Start: python gui.py  -> http://127.0.0.1:8765
+Nur auf diesem Rechner erreichbar; andere Webseiten werden abgewiesen (Host- und Schlüsselprüfung).
+Die Zuordnung bleibt im Arbeitsspeicher und wird nie auf die Festplatte geschrieben;
+Beenden des Programms löscht sie. Das eigene App-Fenster (Store-Version) startet app.py."""
+import hmac, json, os, secrets, webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-MAPPING = {}
+from dienst import Dienst, VERSION
+
+PORT = 8765
+MAX_BYTES = 80_000_000
 PAGE = """<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'__EVAL__; img-src data:; connect-src __CONNECT__; base-uri 'none'; form-action 'none'">
 <title>Anonymisierer</title>
 <link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23101944' d='M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z'/%3E%3C/svg%3E">
 <style>
@@ -47,6 +50,10 @@ details{margin-top:16px;border-top:1px solid var(--rand);padding-top:12px}
 summary{cursor:pointer;font-weight:600}
 table{border-collapse:collapse;margin-top:10px;width:100%;font-size:.95rem}
 th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--rand)}th{color:var(--leise);font-weight:600}
+td:last-child{text-align:right}
+button.klein{padding:3px 10px;font-size:.85rem;border-color:var(--rand);color:var(--leise)}
+.warnung{background:var(--hinweis);border-left:5px solid var(--hinweis-rand);border-radius:10px;padding:10px 14px;margin:14px 0 0}
+[hidden]{display:none!important}
 td code{background:var(--akzent-hell);padding:1px 6px;border-radius:6px}
 #check{color:var(--leise);margin:8px 0 0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none}
@@ -60,82 +67,157 @@ footer{max-width:1140px;margin:auto;padding:0 20px 30px;color:var(--leise);font-
 <p class=hinweis><span aria-hidden=true>🔒</span><span>Alles läuft nur auf diesem Rechner, echte Daten verlassen ihn nicht. Prüfe den anonymisierten Text trotzdem kurz, bevor du ihn weitergibst.</span></p>
 
 <section class=karte><h2><span class=nr>1</span>Original anonymisieren</h2>
-<p class=unter>Text einfügen oder eine Datei laden, dann auf „Anonymisieren“ klicken.</p>
+<p class=unter>Text einfügen oder eine Datei laden, dann auf „Anonymisieren“ klicken. Du kannst mehrere Texte nacheinander anonymisieren.</p>
 <div class=row><div>
-<label class=datei id=zone><input type=file id=file accept=".pdf,.docx,.txt" onchange="load(this.files[0])"><span aria-hidden=true>📄</span><span><b>Datei wählen</b> oder hierher ziehen <small>(PDF, Word oder Text)</small></span></label>
+<label class=datei id=zone><input type=file id=file accept=".pdf,.docx,.txt,.eml,.csv,.md" onchange="load(this.files[0]);this.value=''"><span aria-hidden=true>📄</span><span><b>Datei wählen</b> oder hierher ziehen <small>(PDF, Word, E-Mail oder Text)</small></span></label>
 <label class=titel for=orig>Original mit echten Daten</label>
 <textarea id=orig placeholder="Text mit echten Daten hier einfügen …"></textarea>
-<div class=aktionen><button class=haupt id=b1 onclick="run('anonymize','orig','anon',this)">Anonymisieren</button></div></div>
+<div class=aktionen><button class=haupt id=b1 onclick="anonymisieren(this)">Anonymisieren</button><span id=laden class=unter style="margin:0;align-self:center" hidden>Sprachmodelle werden geladen …</span></div></div>
 <div><label class=titel for=anon>Anonymisierter Text (für deine KI)</label>
 <textarea id=anon placeholder="Hier erscheint der Text mit Platzhaltern wie <Name_1>"></textarea>
-<div class=aktionen><button onclick="kopieren(anon)">Kopieren</button></div></div></div>
-<details id=kontrolle><summary>Kontrolle: Das wurde ersetzt</summary><div id=check>Noch nichts anonymisiert.</div></details>
+<div class=aktionen><button onclick="kopieren(anon)">Kopieren</button>
+<button class=leise onclick="markiertes()" title="Einen übersehenen Namen im Text markieren und hier klicken">Markiertes ersetzen</button></div></div></div>
+<details id=kontrolle><summary>Kontrolle: Das wurde ersetzt</summary>
+<p class=unter style="margin:8px 0 0">Steht rechts noch ein Name? Markieren und „Markiertes ersetzen“ klicken. Wurde etwas zu viel ersetzt, hole es mit „Stehen lassen“ zurück.</p><div id=check>Noch nichts anonymisiert.</div></details>
 </section>
 
 <section class=karte><h2><span class=nr>2</span>Antwort deiner KI zurückübersetzen</h2>
 <p class=unter>Antwort mit Platzhaltern einfügen, dann auf „Zurückübersetzen“ klicken. Die echten Namen werden wieder eingesetzt.</p>
 <div class=row><div><label class=titel for=reply>Antwort deiner KI</label>
 <textarea id=reply placeholder="Antwort deiner KI mit Platzhaltern hier einfügen …"></textarea>
-<div class=aktionen><button class=haupt onclick="run('deanonymize','reply','final',this)">Zurückübersetzen</button></div></div>
+<div class=aktionen><button class=haupt onclick="zurueck(this)">Zurückübersetzen</button></div></div>
 <div><label class=titel for=final>Fertiger Text mit echten Daten</label>
 <textarea id=final placeholder="Hier erscheint der fertige Text"></textarea>
 <div class=aktionen><button onclick="kopieren(final)">Kopieren</button>
-<button class=leise onclick="loeschen()">Zuordnung löschen</button></div></div></div>
+<button class=leise id=weg onclick="loeschen()">Alles löschen</button></div></div></div>
+<p class=warnung id=offen role=alert hidden></p>
 </section>
 </main>
-<footer>Die Zuordnung der Namen liegt nur im Arbeitsspeicher. Schließt du das schwarze Programmfenster, wird sie gelöscht.</footer>
+<footer>Die Zuordnung der Namen liegt nur im Arbeitsspeicher. Schließt du __FENSTERNAME__, wird sie gelöscht.<br>Anonymisierer __VERSION__ · sendet keine Daten ins Internet · ohne Gewähr</footer>
 <div id=toast role=status></div>
 <script>
-function zeige(t){toast.textContent=t;toast.classList.add('an');clearTimeout(zeige.t);zeige.t=setTimeout(()=>toast.classList.remove('an'),2200)}
+function zeige(t,ms=2400){toast.textContent=t;toast.classList.add('an');clearTimeout(zeige.t);zeige.t=setTimeout(()=>toast.classList.remove('an'),ms)}
 function kopieren(el){if(!el.value){zeige('Das Feld ist noch leer');return}
-(navigator.clipboard?navigator.clipboard.writeText(el.value):Promise.reject()).catch(()=>{el.select();document.execCommand('copy')}).then(()=>zeige('Kopiert ✓'))}
+(navigator.clipboard?navigator.clipboard.writeText(el.value):Promise.reject()).catch(()=>{el.focus();el.select();document.execCommand('copy')}).then(()=>zeige('Kopiert ✓'))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-async function load(f){if(!f)return;zeige('Datei wird gelesen …');
-const r=await fetch('/extract',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:await f.arrayBuffer()});
-const j=await r.json();orig.value=j.text||'';if(j.error){check.textContent='Fehler: '+j.error;kontrolle.open=true;zeige('Datei konnte nicht gelesen werden')}else zeige('Datei geladen: '+f.name)}
-async function run(op,src,dst,btn){btn.disabled=true;const alt=btn.textContent;btn.textContent='Bitte warten …';
-try{const r=await fetch('/'+op,{method:'POST',body:document.getElementById(src).value});
-const j=await r.json();document.getElementById(dst).value=j.text;
-if(j.mapping){const e=Object.entries(j.mapping);
-check.innerHTML=e.length?'<table><tr><th>Platzhalter</th><th>Ersetzt</th></tr>'+e.map(([k,v])=>'<tr><td><code>'+esc(k)+'</code></td><td>'+esc(v)+'</td></tr>').join('')+'</table>':'Nichts erkannt. Bitte den Text selbst prüfen.';
-kontrolle.open=true;zeige(e.length+' Angaben ersetzt')}else zeige('Fertig ✓')}
-catch(e){zeige('Fehler: Läuft das Programmfenster noch?')}finally{btn.disabled=false;btn.textContent=alt}}
-function loeschen(){fetch('/clear',{method:'POST'}).then(()=>{check.textContent='Zuordnung gelöscht.';zeige('Zuordnung gelöscht')})}
+const FENSTER=__FENSTER__,SCHLUESSEL="__SCHLUESSEL__";
+const bruecke=!FENSTER?null:new Promise(ok=>{if(window.pywebview&&window.pywebview.api&&window.pywebview.api.ruf)ok();else window.addEventListener('pywebviewready',()=>ok())});
+async function ruf(op,daten={}){let j;
+try{if(FENSTER){await bruecke;j=await window.pywebview.api.ruf(op,daten)}
+else j=await(await fetch('/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-Anonymisierer':SCHLUESSEL},body:JSON.stringify(daten)})).json()}
+catch(e){throw Error(FENSTER?'Das Programm antwortet nicht.':'Läuft das Programmfenster noch? Falls ja, diese Seite neu laden.')}
+if(j.error)throw Error(j.error);return j}
+async function mit(btn,tu){const alt=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Bitte warten …'}
+try{return await tu()}catch(e){zeige(e.message,5000)}finally{if(btn){btn.disabled=false;btn.textContent=alt}}}
+function base64(f){return new Promise((ok,nein)=>{const l=new FileReader();l.onload=()=>ok(String(l.result).split(',')[1]||'');l.onerror=()=>nein(Error('Datei konnte nicht gelesen werden'));l.readAsDataURL(f)})}
+function load(f){if(!f)return;zeige('Datei wird gelesen …');
+return mit(null,async()=>{const j=await ruf('extract',{name:f.name,inhalt:await base64(f)});orig.value=j.text;zeige('Datei geladen: '+f.name)})}
+function tabelle(j){anon.value=j.text;const e=Object.entries(j.ersetzt);
+check.innerHTML=e.length?'<table><tr><th>Platzhalter</th><th>Ersetzt</th><th></th></tr>'+e.map(([k,v])=>'<tr><td><code>'+esc(k)+'</code></td><td>'+esc(v)+'</td><td><button class=klein data-ph="'+esc(k)+'">Stehen lassen</button></td></tr>').join('')+'</table>':'Nichts erkannt. Bitte den Text selbst prüfen.';
+kontrolle.open=true;return e.length}
+function anonymisieren(btn){if(!orig.value.trim()){zeige('Bitte zuerst einen Text einfügen');return}
+return mit(btn,async()=>{const n=tabelle(await ruf('anonymize',{text:orig.value}));zeige(n===1?'1 Angabe ersetzt':n+' Angaben ersetzt')})}
+function markiertes(){const w=anon.value.slice(anon.selectionStart,anon.selectionEnd).trim();
+if(!w){zeige('Erst im rechten Feld den Namen markieren');return}
+return mit(null,async()=>{tabelle(await ruf('ergaenzen',{text:anon.value,wert:w}));zeige('„'+w+'“ ersetzt')})}
+check.addEventListener('click',e=>{const ph=e.target.dataset&&e.target.dataset.ph;if(ph)mit(null,async()=>{tabelle(await ruf('zuruecknehmen',{text:anon.value,platzhalter:ph}));zeige('Bleibt im Klartext stehen')})});
+function zurueck(btn){if(!reply.value.trim()){zeige('Bitte zuerst die Antwort einfügen');return}
+return mit(btn,async()=>{const j=await ruf('deanonymize',{text:reply.value});final.value=j.text;
+offen.hidden=!j.offen.length;offen.textContent=j.offen.length?'Ohne echten Wert geblieben: '+j.offen.join(', ')+'. Diese Platzhalter hat die KI erfunden oder sie stammen aus einer früheren Sitzung. Bitte im Text prüfen.':'';
+zeige(j.offen.length?'Fertig, bitte Hinweis beachten':'Fertig ✓')})}
+function loeschen(){if(!weg.dataset.sicher){weg.dataset.sicher=1;weg.textContent='Wirklich alles löschen?';setTimeout(()=>{delete weg.dataset.sicher;weg.textContent='Alles löschen'},3500);return}
+return mit(null,async()=>{await ruf('clear');for(const f of [orig,anon,reply,final])f.value='';check.textContent='Noch nichts anonymisiert.';offen.hidden=true;zeige('Texte und Zuordnung gelöscht')})}
+(async function warten(){try{const j=await ruf('status');laden.hidden=j.bereit;if(!j.bereit)setTimeout(warten,700)}catch(e){laden.hidden=false;laden.textContent=e.message}})();
 ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add('ziehen')}));
 ['dragleave','drop'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('ziehen')}));
 zone.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
 </script>
 """
 
+
+def seite(fenster=False, schluessel=""):
+    """Die Oberfläche als HTML. Im App-Fenster läuft alles über die eingebaute Brücke, ohne Netzwerk."""
+    return (PAGE.replace("__FENSTERNAME__", "das Fenster" if fenster else "das schwarze Programmfenster")
+            .replace("__FENSTER__", "true" if fenster else "false").replace("__SCHLUESSEL__", schluessel)
+            .replace("__EVAL__", " 'unsafe-eval'" if fenster else "").replace("__CONNECT__", "'none'" if fenster else "'self'")
+            .replace("__VERSION__", VERSION))
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"  # unter Windows könnten sonst zwei Programme denselben Port nutzen
+
+    def __init__(self, port=PORT, dienst=None):
+        self.dienst = dienst or Dienst()
+        self.schluessel = secrets.token_urlsafe(24)  # neu bei jedem Start, steht nur in der eigenen Seite
+        super().__init__(("127.0.0.1", port), H)
+
+
 class H(BaseHTTPRequestHandler):
-    def _send(self, body, ctype):
+    def _send(self, body, ctype, code=200):
         b = body.encode("utf-8")
-        self.send_response(200); self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+        self.send_response(code)
+        for k, v in (("Content-Type", ctype), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"),
+                     ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Referrer-Policy", "no-referrer")):
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(b)
+
+    def _nein(self, code, text):
+        self.close_connection = True
+        self._send(json.dumps({"error": text}), "application/json", code)
+
+    def _eigener_host(self):
+        """Nur Aufrufe unter der eigenen Adresse: verhindert Zugriff fremder Seiten per DNS-Rebinding."""
+        port = self.server.server_address[1]
+        return self.headers.get("Host", "") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
     def do_GET(self):
-        self._send(PAGE, "text/html; charset=utf-8")
+        if not self._eigener_host():
+            return self._nein(403, "Zugriff verweigert.")
+        if self.path.split("?")[0] != "/":
+            return self._nein(404, "Nicht gefunden.")
+        self._send(seite(schluessel=self.server.schluessel), "text/html; charset=utf-8")
+
     def do_POST(self):
-        n = int(self.headers.get("Content-Length", 0))
-        raw = self.rfile.read(n)
-        if self.path == "/extract":
-            try:
-                out = {"text": extract_text(unquote(self.headers.get("X-Filename", "")), raw)}
-            except Exception as e:
-                out = {"text": "", "error": str(e)}
-            return self._send(json.dumps(out), "application/json")
-        text = raw.decode("utf-8")
-        if self.path == "/anonymize":
-            out, m = anonymize(text); MAPPING.clear(); MAPPING.update(m)
-            self._send(json.dumps({"text": out, "mapping": m}), "application/json")
-        elif self.path == "/deanonymize":
-            self._send(json.dumps({"text": deanonymize(text, MAPPING)}), "application/json")
-        elif self.path == "/clear":
-            MAPPING.clear(); self._send("{}", "application/json")
-    def log_message(self, *a): pass
+        gleich = hmac.compare_digest(self.headers.get("X-Anonymisierer", "").encode(), self.server.schluessel.encode())
+        if not self._eigener_host() or not gleich:
+            return self._nein(403, "Zugriff verweigert. Bitte die Seite neu laden.")
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            n = -1
+        if not 0 <= n <= MAX_BYTES:
+            return self._nein(413, "Die Datei ist zu groß.")
+        try:
+            daten = json.loads(self.rfile.read(n) or b"{}")
+        except ValueError:
+            return self._nein(400, "Ungültige Anfrage.")
+        self._send(json.dumps(self.server.dienst.ruf(self.path[1:], daten)), "application/json")
+
+    def log_message(self, *a):
+        pass
+
+
+def main():
+    url = f"http://127.0.0.1:{PORT}"
+    try:
+        srv = Server()
+    except OSError:
+        print(f"Der Anonymisierer läuft offenbar schon: {url}")
+        webbrowser.open(url)
+        return
+    srv.dienst.vorladen()
+    print(f"Läuft auf {url}  (Strg+C beendet und löscht die Zuordnung)")
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
 
 if __name__ == "__main__":
-    srv = HTTPServer(("127.0.0.1", 8765), H)
-    print("Läuft auf http://127.0.0.1:8765  (Strg+C beendet und löscht die Zuordnung)")
-    try: webbrowser.open("http://127.0.0.1:8765")
-    except Exception: pass
-    srv.serve_forever()
+    main()

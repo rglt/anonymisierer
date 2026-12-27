@@ -12,7 +12,7 @@ import docx
 from docx.shared import Pt, Cm
 
 ROOT = Path(__file__).resolve().parent.parent
-DATEIEN = ["start.bat", "uninstall.bat", "anon.py", "files.py", "gui.py", "requirements.txt"]
+DATEIEN = ["start.bat", "uninstall.bat", "anon.py", "files.py", "dienst.py", "gui.py", "vornamen.txt", "requirements.txt"]
 
 ANLEITUNG = [
     ("h", "Anonymisierer – Kurzanleitung"),

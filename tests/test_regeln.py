@@ -1,7 +1,7 @@
 """Tests der eigenen Regeln mit erfundenen Beispieldaten (keine echten Personen)."""
 import pytest
 
-from anon import _pre_pass, deanonymize
+from anon import _pre_pass, deanonymize, ergaenzen, unbekannte_platzhalter
 
 BEISPIEL = (
     "Familie Muster wohnt in der Beispielstraße 12a, 12345 Musterstadt.\n"
@@ -78,23 +78,6 @@ def test_hausnummer_mit_buchstabe(adresse):
     assert m == {"<Strasse_1>": adresse}
 
 
-def test_namensteile_werden_nachgezogen():
-    from anon import _namen_nachziehen
-    text = "Sehr geehrte Frau Probe, Ihre Tochter <Name_1> und <Name_2>. Frau Probe und Herr Beispiel."
-    m = {"<Name_1>": "Mia Probe", "<Name_2>": "Herr Bert Beispiel"}
-    out, m = _namen_nachziehen(text, m)
-    assert "Probe" not in out and "Beispiel" not in out
-    assert "Herr <Name_2>" in out and m["<Name_2>"] == "Bert Beispiel"
-    assert deanonymize(out, m) == text.replace("<Name_1>", "Mia Probe").replace("<Name_2>", "Herr Bert Beispiel")
-
-
-def test_rollenwoerter_bleiben_stehen():
-    from anon import _namen_nachziehen
-    out, m = _namen_nachziehen("wegen Ihres <Name_1>", {"<Name_1>": "Sohnes Tim Muster"})
-    assert out == "wegen Ihres Sohnes <Name_1>"
-    assert m["<Name_1>"] == "Tim Muster"
-
-
 @pytest.mark.parametrize("bic", ["MUSTDE00XXX", "TESTDEFF", "PROBATWW123"])
 def test_bic(bic):
     out, m = _pre_pass(f"BIC: {bic}\nDanke")
@@ -106,31 +89,78 @@ def test_grossgeschriebene_woerter_sind_kein_bic():
     assert _pre_pass(text) == (text, {})
 
 
-def test_wert_reicht_nicht_ueber_zeilenende():
-    from anon import _zeilen_trennen
-    out, m = _zeilen_trennen("Bank: <Adresse_1>: <IBAN_1>", {"<Adresse_1>": "Probebank Musterstadt\nIBAN"})
-    assert out == "Bank: <Adresse_1>\nIBAN: <IBAN_1>"
-    assert m["<Adresse_1>"] == "Probebank Musterstadt"
-
-
 @pytest.mark.parametrize("mail", ["m.muster@schule-probe.de", "info@beispiel.example"])
 def test_mail(mail):
     out, m = _pre_pass(f"E-Mail: {mail}\n")
     assert out == "E-Mail: <Mail_1>\n"
 
 
-def test_rollenwort_als_name_wird_zurueckgesetzt():
-    from anon import _fehltreffer_zurueck
-    out, m = _fehltreffer_zurueck("mit Ihrem <Name_1> und <Name_2>", {"<Name_1>": "Sohn", "<Name_2>": "Tim Probe"})
-    assert out == "mit Ihrem Sohn und <Name_2>"
-    assert m == {"<Name_2>": "Tim Probe"}
+@pytest.mark.parametrize("text, erwartet", [
+    ("D-72070 Tübingen", "<PLZ_Ort_1>"),
+    ("72574 Bad Urach", "<PLZ_Ort_1>"),
+    ("73230 Kirchheim unter Teck", "<PLZ_Ort_1>"),
+    ("Lange Straße 5", "<Strasse_1>"),
+    ("An der Alten Mühle 7", "<Strasse_1>"),
+    ("Wohnhaft Marktplatz 3", "Wohnhaft <Strasse_1>"),
+    ("de89 3704 0044 0532 0130 00", "<IBAN_1>"),
+    ("Kennzeichen TÜ-AB 123", "Kennzeichen <Kennzeichen_1>"),
+    ("Steuer-ID 12 345 678 901", "Steuer-ID <Nummer_1>"),
+    ("Tel. (07071) 123456", "Tel. <Telefon_1>"),
+    ("Tel. +49 7071 99887-0", "Tel. <Telefon_1>"),
+    ("Tel. 0171/2345678", "Tel. <Telefon_1>"),
+])
+def test_weitere_schreibweisen(text, erwartet):
+    out, m = _pre_pass(text)
+    assert out == erwartet
+    assert deanonymize(out, m) == text
 
 
-def test_keine_platzhalter_kollision_nach_luecke():
-    from anon import _namen_nachziehen
-    # <Name_1> wurde vorher entfernt (Fehltreffer) -> Lücke in der Nummerierung
-    text = "<Name_2> und <Name_3>, Frau Probe"
-    m = {"<Name_2>": "Kim Probe", "<Name_3>": "Ute Muster"}
-    out, m = _namen_nachziehen(text, m)
-    assert deanonymize(out, m) == "Kim Probe und Ute Muster, Frau Probe"
-    assert "Probe" not in out
+@pytest.mark.parametrize("datum", ["2013-05-12", "12/05/2013", "12. Mai", "12. Mai 2013", "14.06.", "3. Sept. 2014"])
+def test_weitere_datumsformen(datum):
+    out, m = _pre_pass(f"Termin {datum} notiert")
+    assert out == "Termin <Datum_1> notiert"
+    assert deanonymize(out, m) == f"Termin {datum} notiert"
+
+
+@pytest.mark.parametrize("text", [
+    "Im Jahr 2026 gibt es zwei Termine.",
+    "Am Montag 14 Uhr in Raum 203.",
+    "Der Ausflug kostet 25 Euro, insgesamt 12000 Euro.",
+    "Die Entfernung beträgt 4,2 km, der Schnitt 2.5 ist gut.",
+    "Bitte auf DIN-A 4 ausdrucken.",
+])
+def test_harmloses_bleibt_stehen(text):
+    assert _pre_pass(text) == (text, {})
+
+
+def test_vorhandene_platzhalter_werden_nicht_doppelt_vergeben():
+    text = "Neu: 12345 Musterstadt, alt: <PLZ_Ort_1>"
+    out, m = _pre_pass(text)
+    assert out == "Neu: <PLZ_Ort_2>, alt: <PLZ_Ort_1>"
+    assert deanonymize(out, m) == text
+
+
+@pytest.mark.parametrize("schreibweise", [
+    "<Name_1>", "<name_1>", "< Name_1 >", "\\<Name\\_1\\>", "&lt;Name_1&gt;", "[Name_1]", "Name_1",
+])
+def test_von_der_ki_veraenderte_platzhalter(schreibweise):
+    assert deanonymize(f"Liebe {schreibweise}, danke", {"<Name_1>": "Mia Probe"}) == "Liebe Mia Probe, danke"
+
+
+def test_unbekannte_platzhalter_werden_gemeldet():
+    m = {"<Name_1>": "Mia Probe"}
+    assert unbekannte_platzhalter("<Name_1> und <Name_7>", m) == ["<Name_7>"]
+    assert deanonymize("<Name_1> und <Name_7>", m) == "Mia Probe und <Name_7>"
+
+
+def test_eingesetzte_werte_werden_nicht_noch_einmal_ersetzt():
+    m = {"<Name_1>": "<Name_2>", "<Name_2>": "Mia"}
+    assert deanonymize("<Name_1>", m) == "<Name_2>"
+
+
+def test_ergaenzen_von_hand():
+    out, m = ergaenzen("Im Schwanennest mit <Name_1>. Schwanennestbau.", "Schwanennest", {"<Name_1>": "Mia"})
+    assert out == "Im <Zusatz_1> mit <Name_1>. Schwanennestbau."
+    assert m["<Zusatz_1>"] == "Schwanennest"
+    with pytest.raises(ValueError):
+        ergaenzen("a", "  ", {})

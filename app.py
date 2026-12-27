@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Anonymisierer als eigenständige Windows-App (Fenster statt Browser), Grundlage der Store-Version.
+
+Oberfläche und Logik sprechen direkt miteinander; es wird kein Netzwerk-Port geöffnet.
+Start aus dem Quelltext:  python app.py   (braucht: pip install -r requirements-app.txt)
+
+Prüfläufe für den automatischen Bau (beenden sich selbst, Rückgabewert 0 = in Ordnung):
+  Anonymisierer.exe --pruefen ergebnis.json     Erkennung, PDF- und Word-Import ohne Fenster
+  Anonymisierer.exe --fenstertest ergebnis.json Fenster öffnen und einmal durchklicken
+"""
+import io, json, sys, time, traceback
+
+from dienst import Dienst, VERSION
+from gui import seite
+
+PROBE = ("Sehr geehrte Frau Keller,\n\nIhr Sohn Finn Berger (geb. 12.05.2013) wohnt in der Lindenstraße 14, "
+         "72070 Tübingen. Telefon 0171 2345678.\n\nMit freundlichen Grüßen\nT. Reinhardt")
+GEHEIM = ["Keller", "Finn", "Berger", "12.05.2013", "Lindenstraße", "72070", "0171", "Reinhardt"]
+
+
+class Bruecke:
+    """Das Einzige, was die Oberfläche aufrufen kann."""
+
+    def __init__(self, dienst):
+        self._dienst = dienst
+
+    def ruf(self, op, daten=None):
+        return self._dienst.ruf(op, daten)
+
+
+def _pruefe(ergebnis, bedingung, name):
+    ergebnis[name] = bool(bedingung)
+
+
+def pruefen():
+    """Läuft die fertige App-Datei mit allen Bestandteilen? (ohne Fenster)"""
+    import base64
+    import docx
+    e, d, start = {}, Dienst(), time.time()
+    a = d.ruf("anonymize", {"text": PROBE})
+    _pruefe(e, "error" not in a and not any(g in a["text"] for g in GEHEIM), "alles ersetzt")
+    _pruefe(e, d.ruf("deanonymize", {"text": a.get("text", "")}).get("text") == PROBE, "Rückweg stimmt")
+    import anon
+    _pruefe(e, anon._modelle() == ["lg", "sm"], "beide Sprachmodelle vorhanden")
+    dok, puffer = docx.Document(), io.BytesIO()
+    dok.add_paragraph("Hallo Welt")
+    dok.save(puffer)
+    w = d.ruf("extract", {"name": "a.docx", "inhalt": base64.b64encode(puffer.getvalue()).decode()})
+    _pruefe(e, w.get("text") == "Hallo Welt", "Word lesbar")
+    from pypdf import PdfWriter
+    pdf, puffer = PdfWriter(), io.BytesIO()
+    pdf.add_blank_page(100, 100)
+    pdf.write(puffer)
+    p = d.ruf("extract", {"name": "a.pdf", "inhalt": base64.b64encode(puffer.getvalue()).decode()})
+    _pruefe(e, "Kein Text im PDF" in p.get("error", ""), "PDF-Leser vorhanden")
+    return e, {"sekunden": round(time.time() - start, 1), "ausgabe": a.get("text", a.get("error"))}
+
+
+def _durchklicken(fenster, e, info):
+    """Bedient die Oberfläche wie ein Mensch: einfügen, klicken, zurückübersetzen."""
+    def warte(js, sekunden=120):
+        ende = time.time() + sekunden
+        while time.time() < ende:
+            if fenster.evaluate_js(js):
+                return True
+            time.sleep(0.3)
+        return False
+    try:
+        _pruefe(e, warte("document.readyState==='complete' && laden.hidden"), "Modelle geladen")
+        fenster.evaluate_js("orig.value=" + json.dumps(PROBE) + ";b1.click();0")
+        _pruefe(e, warte("anon.value.includes('<Name_1>') && !b1.disabled"), "Anonymisieren klappt")
+        text = fenster.evaluate_js("anon.value") or ""
+        _pruefe(e, text and not any(g in text for g in GEHEIM), "alles ersetzt")
+        fenster.evaluate_js("reply.value=anon.value;document.querySelector('[onclick^=\"zurueck\"]').click();0")
+        _pruefe(e, warte("final.value.length>0"), "Zurückübersetzen klappt")
+        _pruefe(e, fenster.evaluate_js("final.value") == PROBE, "Rückweg stimmt")
+        time.sleep(float(info.pop("_pause", 0)))
+    except Exception:
+        info["fehler"] = traceback.format_exc()
+        _pruefe(e, False, "ohne Absturz")
+    fenster.destroy()
+
+
+def fenster_oeffnen(test=None):
+    import webview
+    dienst = Dienst()
+    dienst.vorladen()
+    f = webview.create_window("Anonymisierer", html=seite(fenster=True), js_api=Bruecke(dienst),
+                              width=1240, height=900, min_size=(420, 560), text_select=True)
+    # private_mode: Das Fenster legt keine Eingaben, Cookies oder Verläufe auf der Festplatte ab
+    if test:
+        webview.start(_durchklicken, (f, *test), private_mode=True)
+    else:
+        webview.start(private_mode=True)
+
+
+def main():
+    argumente = sys.argv[1:]
+    if argumente and argumente[0] in ("--pruefen", "--fenstertest"):
+        e, info = {}, {}
+        try:
+            if argumente[0] == "--pruefen":
+                e, info = pruefen()
+            else:
+                info["_pause"] = argumente[2] if len(argumente) > 2 else 0
+                fenster_oeffnen((e, info))
+        except Exception:
+            info["fehler"] = traceback.format_exc()
+        ok = bool(e) and all(e.values()) and "fehler" not in info
+        with open(argumente[1], "w", encoding="utf-8") as f:
+            json.dump({"ok": ok, "version": VERSION, "pruefungen": e, **info}, f, ensure_ascii=False, indent=2)
+        sys.exit(0 if ok else 1)
+    fenster_oeffnen()
+
+
+if __name__ == "__main__":
+    main()

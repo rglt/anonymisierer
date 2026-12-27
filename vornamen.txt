@@ -1,0 +1,73 @@
+# Häufige Vornamen, die die Sprachmodelle in kurzen Sätzen gern übersehen.
+# Eigene Zusammenstellung, ein oder mehrere Namen je Zeile. Nicht aufnehmen: Wörter, die
+# im Deutschen auch etwas anderes bedeuten (Mai, August, Rose, Ernst, Mark, Wolf, Can ...).
+Aaron Abdul Abdullah Achim Ada Adam Adele Adelina Adem Adil Adrian Adriana Ahmad Ahmed Ahmet Aida Aisha Aileen Aişe Albert
+Alejandro Aleksandar Aleksandra Alena Alessandro Alessia Alex Alexa Alexander Alexandra Alexej Alexia Alexis Alfred Ali Alia Alice
+Alicia Alina Aliyah Alma Almir Alois Alperen Alva Amalia Amar Amelie Amina Amin Amir Amira Amy Ana Anastasia Anders Andre André Andrea
+Andreas Andrei Andrej Angela Angelika Angelina Anika Anisa Anita Anja Anke Anna Annabell Annabelle Annalena Anne Annegret Anneliese
+Annemarie Annett Annette Annika Anouk Ansgar Antje Anton Antonia Antonio Arda Arian Ariana Arif Armin Arne Arno Arthur Artur Arwin
+Arya Asena Ashley Asli Aslı Asya Atakan Aurelia Aurelio Ava Axel Aya Ayaz Aybüke Ayla Aylin Ayman Ayşe Ayse Azra
+Baran Barbara Basti Bastian Batuhan Beate Beatrice Beatrix Bela Belinda Bella Ben Benedikt Benjamin Bennet Bennett Benno Beren Berkay
+Bernadette Bernd Bernhard Berta Bettina Bilal Birgit Birte Björn Bjarne Bogdan Boris Brigitte Britta Bruno Bruna Burak Burcu
+Carina Carl Carla Carlo Carlos Carlotta Carmen Carola Carolin Caroline Carsten Caspar Cassandra Catharina Cathrin Cecilia Celina Cem
+Cemal Ceren Ceyda Charlotte Chiara Chloe Christa Christel Christiane Christin Christina Christine Christof Christoph Christopher Claas
+Claire Clara Clarissa Claudia Claudio Claus Clemens Cleo Colin Connor Constantin Cora Cordula Corinna Cornelia Cornelius Cosima Curt
+Dagmar Damian Dana Daniel Daniela Daniele Danilo Danny Dara Daria Dariusz Darius David Davide Davud Dean Deborah Defne Delia Delina
+Denis Deniz Dennis Derya Desiree Detlef Diana Diego Dieter Dietmar Dilara Dilan Dimitri Dina Dirk Djamila Dominic Dominik Dominika Domenic
+Dora Doreen Doris Dorothea Dorothee Dragan Dunja Dustin
+Eberhard Ebru Ecrin Eda Edda Edgar Edith Edmund Eduard Edward Efe Egon Ela Elena Eleni Eleonora Elfriede Elham Elia Elian Elias Elif Elin
+Elina Elisa Elisabeth Elise Eliza Ella Elke Ellen Elli Elmar Elsa Elsbeth Elvira Emanuel Emelie Emely Emil Emilia Emilian Emilie Emilio Emily
+Emina Emine Emir Emirhan Emma Emmanuel Emmi Emre Enes Enno Enrico Enya Enzo Erdem Eren Eric Erich Erik Erika Erna Erwin Esat Esma Esra Esther
+Etienne Eugen Eva Evelin Evelyn Ewald Eymen Ezgi
+Fabian Fabienne Fabio Fatih Fatima Fatma Fatme Fatou Felicia Felicitas Felina Feline Felix Femke Ferdinand Ferhat Filip Filiz Finja Finlay Finley
+Finn Fiona Florentin Florentine Florian Franca Franco Franka Franz Franziska Freddy Frederic Frederick Frederik Frida Frieda Friedhelm Friedrich
+Friederike Fritz Furkan
+Gabriel Gabriela Gabriele Gabriella Georg Georgios Gerald Gerd Gerda Gerhard Gerlinde Gernot Gert Gertrud Gianluca Gina Giorgia Giovanni Gisela
+Giulia Giuseppe Gökhan Gottfried Greta Gregor Grigorij Gudrun Guido Gül Gülsen Gunnar Günter Günther Gustav
+Hailey Hakan Halil Hamid Hamza Hanna Hannah Hannelore Hannes Hanno Hans Harald Hasan Hassan Hatice Hedda Hedwig Heide Heidi Heike Heiko Heiner
+Heinrich Heinz Helena Helene Helga Helmut Hendrik Henning Henri Henriette Henrik Henry Herbert Heribert Hermann Herta Hilal Hilde Hildegard
+Holger Horst Hubert Hugo Hüseyin Hussein
+Ibrahim İbrahim Ida Ignacio Igor Ilayda Ilias Ilja Ilka Ilona Ilse Ilyas Imke Imran Ina Ines Inga Inge Ingeborg Ingmar Ingo Ingrid Inka Irem Irena
+Irene Irina Iris Irma Isa Isabel Isabell Isabella Isabelle Isaak Ismael Ismail İsmail Ivan Ivana Ivo Ivonne
+Jack Jacqueline Jakob Jamal James Jamie Jamila Jan Jana Jane Janek Janin Janina Janine Janis Janna Janne Jannes Jannik Jannis Jari Jasmin Jasmina
+Jason Jasper Javier Jeanette Jenna Jennifer Jenny Jens Jeremias Jeremy Jerome Jessica Jette Jil Jill Joachim Joana Joanna Jochen Joel Johann
+Johanna Johannes John Jolina Jonah Jonas Jonathan Jonna Jonte Jordan Jörg Jörn Josefine Josef Josefa Joseph Josephine Joshua Josua Juan Judith Jule Julia
+Julian Juliana Juliane Julien Juliette Julina Julius Juna Jürgen Justin Justus Jutta
+Kaan Kai Karim Karin Karina Karl Karla Karlo Karlotta Karolin Karolina Karoline Karsten Kasimir Kaspar Katalin Katarina Katharina Kathrin Katja
+Katrin Kay Kaya Keanu Kemal Kenan Kerem Kerim Kerstin Kevin Khaled Khalid Kian Kiara Kilian Kira Kirsten Kjell Klara Klaus Klaudia Konrad Konstantin
+Konstantinos Korbinian Kristian Kristin Kristina Kübra Kurt Kyra
+Laila Lana Lara Larissa Lars Lasse Laura Laurens Laurenz Laurin Lea Leah Leander Leandro Leif Leila Lena Leni Lenja Lenn Lennard Lennart Lennox
+Lenny Leo Leon Leona Leonard Leonardo Leonas Leonhard Leonidas Leonie Leonor Leopold Leroy Leticia Levi Levin Leyla Lia Liah Liam Lian Liana Lias
+Lieselotte Lili Lilian Liliana Lilith Lilli Lillian Lilly Lina Linda Linea Linn Linnea Linus Lio Lion Lionel Lisa Lisbeth Liselotte Liv Livia Lotta
+Lothar Lotte Lou Louis Louisa Louise Lovis Luan Luana Luca Lucas Lucia Lucian Lucie Lucien Lucy Ludger Ludwig Luis Luisa Luise Luka Lukas Luke Luna
+Lutz Lydia Lynn
+Madeleine Mads Magdalena Mahmoud Mahmut Maik Maike Maila Maja Malak Malena Malia Malik Malin Malina Malte Mandy Manfred Manuel Manuela Mara Marc Marcel
+Marcella Marco Marcus Marek Maren Margarete Margarethe Margit Margot Margret Maria Mariam Marian Mariana Marianne Marie Marieke Marieta Marika
+Mariella Marija Marina Mario Marion Marius Mariusz Marko Markus Marla Marleen Marlen Marlena Marlene Marlies Marlon Marta Martha Marten Martin
+Martina Marvin Marwin Mateo Mathea Mathilda Mathilde Mathis Matilda Matias Matteo Matthew Matthias Matti Mattis Mattes Maurice Mauro Max Maxi
+Maxim Maxima Maximilian Maya Mats Maryam Meena Mehdi Mehmet Meike Melanie Melek Melina Melisa Melissa Melvin Merle Mert Merve Meryem Mia Micha Michael
+Michaela Michel Michelle Miguel Mika Mikail Mike Mila Milan Milana Milena Milla Milo Mina Mira Miran Miriam Mirjam Mirko Miro Mirella Mohamad Mohamed
+Mohammad Mohammed Moira Mona Monika Monique Moritz Muhammad Muhammed Murat Mustafa Mücahit
+Nadia Nadine Nadja Naemi Naomi Nastasia Natalia Natalie Natascha Nathan Nathanael Nathalie Nayla Neele Nela Nele Nelly Nelson Neo Nevio Nia Nick
+Niclas Nico Nicola Nicolai Nicolas Nicole Niels Nika Nikita Niklas Niko Nikola Nikolai Nikolas Nikolaos Nikoleta Nils Nina Nino Noa Noah Noam Noel Noemi
+Noor Nora Norbert Norman Nour Nuri Nursel Nuria
+Odin Okan Oksana Ole Oleg Olga Oliver Olivia Olja Omar Omer Ömer Oskar Oscar Osman Otto Özge Özlem Ozan
+Pablo Paola Pascal Patrice Patricia Patrick Patrizia Paul Paula Paulina Pauline Pavel Pedro Peer Penelope Pepe Peter Petra Phil Philine Philip Philipp
+Philippa Phillip Philippe Phoebe Pia Piet Pierre Piotr
+Quentin Quirin
+Rabia Rafael Raffael Ragnar Rahel Raik Rainer Ralf Ralph Ramona Raphael Raphaela Raquel Rasmus Raul Rayan Rebecca Rebekka Regina Regine Reiner Reinhard
+Reinhold Renata Renate René Rene Resul Ricarda Riccardo Richard Rico Rieke Rita Robert Roberta Roberto Robin Rocco Roland Rolf Roman Romina Romeo Romy
+Ronald Ronja Ronny Rosalie Rosemarie Rosi Rosina Roswitha Roxana Ruben Rüdiger Rudi Rudolf Rumeysa Ruslan Ruth
+Saad Sabine Sabrina Sahra Said Salim Salma Salome Sam Samantha Sami Samira Samuel Samuele Sandra Sandro Sanja Santiago Saphira Sara Sarah Sascha Saskia
+Sebastian Sebnem Selin Selina Selim Selma Semih Serafina Serdar Serena Sergej Serhat Serkan Seyma Shirin Sibel Sibylle Siegfried Sienna Sigrid Silas Silja
+Silke Silvana Silvia Silvio Simon Simone Sina Sinan Sinja Sofia Sofie Sonja Sophia Sophie Soraya Sören Stanislaw Stefan Stefanie Stella Steffen Steffi
+Stephan Stephanie Steve Steven Stina Sude Suleyman Süleyman Sultan Sümeyye Susann Susanna Susanne Suse Svea Sven Svenja Svetlana Sybille Sylvia Sylvie
+Taha Talia Tamara Tamina Tanja Tarek Tarik Tatjana Tessa Thea Theo Theodor Theresa Therese Thies Thilo Thomas Thore Thorben Thorsten Tia Tiago Tilda Till
+Tillmann Tilman Tim Timo Timon Timothy Timur Tina Tizian Tjark Tobias Toni Tom Tomasz Tommy Toprak Torben Tore Torsten Tristan Tuana Tuğba Tyler
+Udo Ulf Uli Ulrich Ulrike Umut Ursula Urs Uta Ute Utz Uwe
+Vadim Valentin Valentina Valeria Valerie Valerio Vanessa Vera Verena Veronika Vicky Victor Victoria Viktor Viktoria Vincent Vincenzo Viola Violetta
+Vitali Vivian Vivien Vivienne Volker Volkan
+Waltraud Walter Wanda Waldemar Wassim Wendelin Wenke Werner Wiebke Wilfried Wilhelm Wilhelmine Willi William Willy Winfried Wladimir Wolfgang Wolfram
+Xaver Xenia
+Yagmur Yağmur Yahya Yamen Yannic Yannick Yannik Yannis Yara Yaren Yasemin Yasin Yasmin Yasmina Yassin Yılmaz Yiğit Yolanda Younes Yunus Yusuf Yves Yvonne Yvette
+Zahra Zehra Zeynep Zoe Zoé Zoey Zümra
