@@ -76,6 +76,7 @@ def _durchklicken(fenster, e, info):
         fenster.evaluate_js("reply.value=anon.value;document.querySelector('[onclick^=\"zurueck\"]').click();0")
         _pruefe(e, warte("final.value.length>0"), "Zurückübersetzen klappt")
         _pruefe(e, fenster.evaluate_js("final.value") == PROBE, "Rückweg stimmt")
+        _pruefe(e, fenster.evaluate_js("outerWidth<=screen.width+20 && innerHeight<=screen.availHeight"), "Fenster passt auf den Bildschirm")
         time.sleep(float(info.pop("_pause", 0)))
     except Exception:
         info["fehler"] = traceback.format_exc()
@@ -162,8 +163,9 @@ def fenster_oeffnen(test=None):
     webview.settings["ALLOW_FILE_URLS"] = False
     breite, hoehe = 1240, 900
     f = webview.create_window("Anonymisierer", html=seite(fenster=True), js_api=Bruecke(dienst),
-                              width=breite, height=hoehe, min_size=(420, 560), text_select=True,
-                              maximized=_kleiner_bildschirm(breite, hoehe), on_top=bool(test))
+                              width=breite, height=hoehe, min_size=(420, 560), text_select=True, on_top=bool(test))
+    if _kleiner_bildschirm(breite, hoehe):  # erst wenn das Fenster sichtbar ist, vorher ignoriert Windows es
+        f.events.shown += lambda: f.maximize()
     # private_mode: Das Fenster legt keine Eingaben, Cookies oder Verläufe auf der Festplatte ab
     if test:
         webview.start(_durchklicken, (f, *test), private_mode=True)
