@@ -58,6 +58,7 @@ td code{background:var(--akzent-hell);padding:1px 6px;border-radius:6px}
 #check{color:var(--leise);margin:8px 0 0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none}
 #toast.an{opacity:1;transform:translateX(-50%)}
+footer .recht{max-width:760px;margin:10px auto 0;border:0;padding:0;text-align:left}footer .recht summary{text-align:center}
 footer{max-width:1140px;margin:auto;padding:0 20px 30px;color:var(--leise);font-size:.9rem;text-align:center}
 </style>
 <header><div class=kopf>
@@ -93,7 +94,9 @@ footer{max-width:1140px;margin:auto;padding:0 20px 30px;color:var(--leise);font-
 <p class=warnung id=offen role=alert hidden></p>
 </section>
 </main>
-<footer>Die Zuordnung der Namen liegt nur im Arbeitsspeicher. Schließt du __FENSTERNAME__, wird sie gelöscht.<br>Anonymisierer __VERSION__ · sendet keine Daten ins Internet · ohne Gewähr</footer>
+<footer>Die Zuordnung der Namen liegt nur im Arbeitsspeicher. Schließt du __FENSTERNAME__, wird sie gelöscht.<br>Anonymisierer __VERSION__ · ohne Gewähr
+<details class=recht><summary>Datenschutz</summary><p>Dieses Programm verarbeitet deine Texte ausschließlich auf diesem Rechner. Es sendet nichts ins Internet, legt keine Texte, Namen oder Zuordnungen auf der Festplatte ab, braucht kein Konto und enthält weder Werbung noch Nutzungsstatistik. Texte, die du kopierst, liegen wie immer in der Windows-Zwischenablage.</p>
+<p>Texte mit Platzhaltern sind rechtlich meist noch pseudonymisierte Daten: Wer den Zusammenhang kennt, kann Personen manchmal trotzdem erraten. Prüfe deshalb auch Angaben wie besondere Vorfälle, Diagnosen oder Funktionen, bevor du einen Text weitergibst.</p></details></footer>
 <div id=toast role=status></div>
 <script>
 function zeige(t,ms=2400){toast.textContent=t;toast.classList.add('an');clearTimeout(zeige.t);zeige.t=setTimeout(()=>toast.classList.remove('an'),ms)}

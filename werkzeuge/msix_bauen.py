@@ -78,8 +78,10 @@ def main():
     subprocess.run([sdk("makepri.exe"), "new", "/pr", str(symbole), "/cf", str(pri), "/in", ident["Name"],
                     "/of", str(APP / "resources.pri"), "/o"], check=True)
     ziel = ROOT / "dist" / ("Anonymisierer-Test.msix" if test else "Anonymisierer.msix")
-    subprocess.run([sdk("makeappx.exe"), "pack", "/d", str(APP), "/p", str(ziel), "/o", "/h", "SHA256"], check=True,
-                   stdout=subprocess.DEVNULL)
+    lauf = subprocess.run([sdk("makeappx.exe"), "pack", "/d", str(APP), "/p", str(ziel), "/o", "/h", "SHA256"],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    if lauf.returncode:
+        raise SystemExit("makeappx ist gescheitert:\n" + "\n".join(lauf.stdout.splitlines()[-15:]))
     print(f"{ziel}  ({ziel.stat().st_size / 1e6:.0f} MB, Version {version()})")
 
 
