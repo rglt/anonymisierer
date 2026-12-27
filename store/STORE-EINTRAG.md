@@ -6,7 +6,7 @@ Ersetzt Namen, Adressen und andere persönliche Angaben in deinen Texten durch P
 
 ## Beschreibung
 
-Du möchtest dir von einer KI beim Schreiben helfen lassen, aber im Text stehen echte Namen? Der Anonymisierer ersetzt sie vorher durch Platzhalter wie <Name_1> und setzt sie in der Antwort wieder ein.
+Du möchtest dir von einer KI beim Schreiben helfen lassen, aber im Text stehen echte Namen? Der Anonymisierer ersetzt sie vorher durch Platzhalter wie „Name_1“ und setzt sie in der Antwort wieder ein.
 
 So geht es:
 1. Text einfügen oder eine Datei laden (PDF, Word, E-Mail, Text).
@@ -32,14 +32,14 @@ Bitte beachten: Die Erkennung ist für deutsche Texte gemacht und übersieht man
 
 Anonymisieren, Pseudonymisieren, Datenschutz, Schwärzen, KI, Schule, Elternbrief
 
-## Datenschutz-URL
+## Datenschutz
 
-https://github.com/rglt/anonymisierer/blob/main/DATENSCHUTZ.md
+Steht im Partner Center unter „Eigenschaften“ direkt als Text, inhaltlich wie `DATENSCHUTZ.md`.
 
 ## Website und Support
 
-https://github.com/rglt/anonymisierer
-https://github.com/rglt/anonymisierer/issues
+https://sensiqlabs.de
+info@sensiqlabs.de
 
 ## Begründung für runFullTrust (auf Englisch einfügen)
 

@@ -6,7 +6,7 @@ Stand: 27. Dezember 2026
 
 ## Verantwortlich
 
-HIER NAME UND E-MAIL-ADRESSE EINTRAGEN
+SensIQLabs, E-Mail: info@sensiqlabs.de (vollständige Anschrift in der Datenschutzerklärung im Microsoft Store)
 
 ## Welche Daten die App verarbeitet
 
