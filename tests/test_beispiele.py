@@ -83,6 +83,39 @@ Betreff: Vertretungsplan KW 48
 
 Lieber Klaus, kannst du am Dienstag die 6b übernehmen? Sauer ist sonst allein. Gruß Petra""", ["Petra","Sauer","p.sauer","Klaus","Dietrich"], ["Betreff: Vertretungsplan KW 48","am Dienstag die 6b"]),
 ("""Vorfall am 11.11.: Gegen 10 Uhr stieß Leandro (8d) Tim-Luca Pohl vom Stuhl. Zeugin war Hatice Demir. Pohl klagte über Kopfschmerzen; Demir holte Frau Ernst.""", ["11.11.","Leandro","Tim","Pohl","Hatice","Demir","Frau Ernst"], ["Vorfall","10 Uhr","(8d)","Stuhl","Zeugin","Kopfschmerzen"]),
+("""Hallo Herr Wendt,
+
+unsere Tochter Marlene hatte am Wochenende einen Fahrradunfall und liegt in der Kinderklinik. Ihre Freundin Suri Balakrishnan bringt ihr die Hausaufgaben mit. Sie erreichen meine Frau Ilka unter 0162-9988776 oder mich im Büro (0711 / 445 566).
+
+Beste Grüße
+Gero Albrecht
+Rosenstr. 3
+70182 Stuttgart""", ["Wendt","Marlene","Suri","Balakrishnan","Ilka","0162","0711","Gero","Albrecht","Rosenstr","Stuttgart"], ["unsere Tochter","Fahrradunfall","Kinderklinik","Hausaufgaben","meine Frau"]),
+("""Förderplan
+Schülerin: Tabea Lindqvist
+Geburtsdatum: 09.02.2015
+Klassenlehrkraft: Frau Moser-Aydin
+Förderschwerpunkt: Lernen
+Ziel 1: Tabea liest einen Text mit 100 Wörtern flüssig vor.
+Verantwortlich: Hr. Brückner
+Überprüfung: bis 15. März""", ["Tabea","Lindqvist","09.02.2015","Moser","Aydin","Brückner","15. März"], ["Förderplan","Schülerin:","Förderschwerpunkt: Lernen","100 Wörtern","Überprüfung"]),
+("""Sehr geehrte Damen und Herren,
+hiermit kündige ich meinen Vertrag Nr. 4711-0815 zum 31.03.2027. Bitte erstatten Sie das Guthaben auf mein Konto bei der Volksbank, IBAN DE02 1203 0000 0000 2020 51.
+Hochachtungsvoll
+Edeltraud Nowak""", ["31.03.2027","1203 0000","Edeltraud","Nowak"], ["Sehr geehrte Damen und Herren","Vertrag","Guthaben","Hochachtungsvoll"]),
+("""Notiz: Anruf von Mutter Ferreira. Joao kommt heute nicht, er hat Fieber. Rückruf erbeten bis 12 Uhr. Kollege Haas übernimmt die Aufsicht, Nils P. und Leyla S. gehen mit.""", ["Ferreira","Joao","Haas","Nils","Leyla"], ["Notiz","Fieber","Rückruf","12 Uhr","Aufsicht"]),
+("""Am 24.10.2026 kam es auf dem Pausenhof zu einem Streit zwischen Emre Can Şahin und Phil Gärtner. Şahin schubste Gärtner gegen die Tischtennisplatte. Die Aufsicht führende Lehrerin Frau Busch trennte beide. Beide Eltern wurden telefonisch informiert, zuerst Herr Gärtner um 10.15 Uhr.""", ["24.10.2026","Emre","Şahin","Phil","Gärtner","Busch"], ["Pausenhof","Tischtennisplatte","Aufsicht","10.15 Uhr","Eltern"]),
+("""1. Abel, Jonathan
+2. Bauer, Selma
+3. Celik, Aras
+4. Dreher, Pia-Marie
+5. Engel, Taro
+6. Frank, Oskar""", ["Abel","Jonathan","Bauer","Selma","Celik","Aras","Dreher","Pia","Engel","Taro","Frank","Oskar"], []),
+("""Liebe Kolleginnen und Kollegen,
+die Fachkonferenz Technik trifft sich am Donnerstag um 14 Uhr im Werkraum. Themen: neue Lötstationen, 3D-Druck, Sicherheitsunterweisung. Bitte bringt eure Vorschläge mit. Für Kaffee ist gesorgt.
+Viele Grüße
+Ingolf""", ["Ingolf"], ["Kolleginnen und Kollegen","Fachkonferenz Technik","Donnerstag um 14 Uhr","Werkraum","Lötstationen","3D-Druck","Sicherheitsunterweisung","Kaffee"]),
+("""Gutachten über Hr. Tilo Kranz, wohnhaft Am Sonnenhang 22 a, 79098 Freiburg im Breisgau. Herr Kranz arbeitet seit 2019 als Elektriker bei der Firma Steinhauer. Sein Arzt Dr. Okonkwo bescheinigt Rückenbeschwerden.""", ["Tilo","Kranz","Sonnenhang","Freiburg","Breisgau","Okonkwo"], ["Gutachten","seit 2019","Elektriker","Rückenbeschwerden"]),
 ]
 
 

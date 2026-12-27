@@ -164,3 +164,11 @@ def test_ergaenzen_von_hand():
     assert m["<Zusatz_1>"] == "Schwanennest"
     with pytest.raises(ValueError):
         ergaenzen("a", "  ", {})
+
+
+@pytest.mark.parametrize("muster", ["A-", "a.", "Aa ", "0 ", "DE12 ", "Kto A A A ", "Straße ", "(0"])
+def test_seltsame_eingaben_haengen_nicht(muster):
+    import time
+    start = time.time()
+    _pre_pass(muster * 10000)
+    assert time.time() - start < 5

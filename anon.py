@@ -26,7 +26,7 @@ IBAN = re.compile(r"\b[A-Z]{2}[ ]?\d{2}(?:\s{0,2}[A-Z0-9]{4}){2,7}(?:\s{0,2}[A-Z
 # BIC: 4 Buchstaben Bank, Ländercode (DACH + Nachbarn), 2 Zeichen Ort, optional 3 Zeichen Filiale
 BIC = re.compile(r"\b[A-Z]{4}(?:DE|AT|CH|LU|NL|BE|FR|IT|PL|CZ|DK)[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b")
 # E-Mail-Adressen (auch mit unbekannten Endungen wie .example oder .schule)
-MAIL = re.compile(r"\b[\w.%+-]+@[\w-]+(?:\.[\w-]+)+\b")
+MAIL = re.compile(r"(?<![\w.%+-])[\w.%+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+\b")
 # "Steuer-ID: 12 345 678 901", "Versichertennummer A123456789", "Az. 4 K 123/26"
 KENNUNG = re.compile(
     r"\b(?:Steuer-?ID|Steuer-?Id(?:ent)?(?:ifikations)?-?(?:nr|nummer)?|IdNr|Steuernummer|Steuer-?Nr"
@@ -46,8 +46,8 @@ _SUFFIX = r"(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse|ring|damm|ufer|pfad|st
 # ein Leerzeichen nach der Nummer gehört nicht mehr zur Adresse.
 _ZUSATZ = r"(?:[ ]?[a-zA-Z](?![\wäöüß]))?"
 _NR = r"[ ]\d{1,4}(?!\d|\.\d|:\d|[ ]?Uhr|[ ]?%|[ ]?Euro)" + _ZUSATZ + r"(?:[ ]?[-–/][ ]?\d{1,4}(?!\d)" + _ZUSATZ + r")?"
-_GROSS = r"[A-ZÄÖÜ][\wäöüß\-]*"
-STRASSE = re.compile(r"\b(?:" + _GROSS + r"\.?[ ]){0,3}(?:[A-ZÄÖÜ][\wäöüß\-]*(?i:" + _SUFFIX + r")|"
+_GROSS = r"[A-ZÄÖÜ][\wäöüß\-]{0,60}"  # Längen begrenzt, damit seltsame Eingaben nicht hängen
+STRASSE = re.compile(r"\b(?:" + _GROSS + r"\.?[ ]){0,3}(?:[A-ZÄÖÜ][\wäöüß\-]{0,60}(?i:" + _SUFFIX + r")|"
                      r"(?<=[ ])(?:Stra(?:ß|ss)e|Str\.|Weg|Platz|Allee|Gasse|Ring|Damm|Ufer|Markt))" + _NR)
 # "Am Rosengarten 14 b", "Im Winkel 3", "Auf dem Berg 5", "An der Alten Mühle 7"
 _KEIN_ORT = (r"(?!(?:Jahr|Jahre|Schuljahr|Halbjahr|Raum|Zimmer|Kapitel|Abschnitt|Absatz|Alter|Zeitraum|Fach|Punkt|Klasse|Block"
@@ -84,6 +84,7 @@ Klassenlehrer Klassenlehrerin Klassenlehrers Klassenleitung Klassenleiter Klasse
 Lehrerin Lehrkraft Lehrkräfte Schulsozialarbeit Schulsozialarbeiter Schulsozialarbeiterin Schulbegleitung Klassenliste
 Schülerliste Teilnehmerliste Notenliste Betreff Anlage Anlagen Datum Uhrzeit Ort Klasse Klassen Schule Gemeinschaftsschule
 Grundschule Realschule Werkrealschule Gymnasium Hauptschule Gesamtschule Berufsschule Förderschule Kindergarten
+Überprüfung Förderplan Förderziel Maßnahme Maßnahmen Beobachtung Beschluss Ergebnis Thema Themen Frage Antwort Pausenhof Hochachtungsvoll
 Betrifft Cc Bcc Büro Vorfall Zeugin Zeuge Handys Mensa Kiosk Pausenhof Antrag Antragsteller Antragstellerin Rechnung Kunde Kundin
 Kreditinstitut Kontoinhaber Kontoinhaberin Verwendungszweck Bankverbindung IBAN BIC Bank Konto
 Gespräch Gesprächs Gespräche Protokoll Zeugnis Zeugnisse Klassenarbeit Klassenfahrt Schulausflug Ausflug Unterricht
