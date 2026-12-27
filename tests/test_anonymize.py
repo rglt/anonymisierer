@@ -37,3 +37,48 @@ def test_nicht_deutsche_namen_werden_nachgezogen():
     out, m = anonymize(text)
     assert "Yıldız" not in out and "Petrović" not in out
     assert deanonymize(out, m) == text
+
+
+def test_namen_in_liste_ohne_satz():
+    text = "Klassenliste 7b\nMüller, Lena\nYilmaz, Emre\nvon der Heide, Paul"
+    out, m = anonymize(text)
+    for name in ["Müller", "Lena", "Yilmaz", "Emre", "Heide", "Paul"]:
+        assert name not in out
+    assert out.startswith("Klassenliste 7b\n")
+    assert deanonymize(out, m) == text
+
+
+def test_tabelle_mit_kopfzeile():
+    text = "Name | Vorname | Klasse\nKoch | Ben | 7b\nSommer | Mia | 7b"
+    out, m = anonymize(text)
+    assert out == "Name | Vorname | Klasse\n<Name_1> | <Name_2> | 7b\n<Name_3> | <Name_4> | 7b"
+    assert deanonymize(out, m) == text
+
+
+def test_nachname_der_auch_ein_wort_ist():
+    text = "Frau Koch kocht heute. Herr Lang und Herr Klein kommen."
+    out, m = anonymize(text)
+    assert out == "Frau <Name_1> kocht heute. Herr <Name_2> und Herr <Name_3> kommen."
+
+
+def test_genitiv_behaelt_sein_s():
+    out, m = anonymize("Lena ist krank. Lenas Mutter hat angerufen.")
+    assert out == "<Name_1> ist krank. <Name_1>s Mutter hat angerufen."
+
+
+def test_mehrere_texte_teilen_eine_zuordnung():
+    a, m = anonymize("Sehr geehrte Frau Sabine Keller, danke.")
+    b, m = anonymize("Sehr geehrter Herr Markus Hoffmann, danke.", bestand=m)
+    assert deanonymize(a, m) == "Sehr geehrte Frau Sabine Keller, danke."
+    assert deanonymize(b, m) == "Sehr geehrter Herr Markus Hoffmann, danke."
+    c, m2 = anonymize("Sehr geehrte Frau Sabine Keller, danke.", bestand=m)
+    assert c == a and m2 == m  # gleiche Person, gleicher Platzhalter
+
+
+def test_text_ohne_personen_bleibt():
+    text = "Liebe Eltern,\nam Freitag findet die Klassenkonferenz statt. Im Jahr 2026 gibt es zwei Termine.\nMit freundlichen Grüßen\nIhre Schulleitung"
+    assert anonymize(text)[0] == text
+
+
+def test_leerer_text():
+    assert anonymize("") == ("", {})

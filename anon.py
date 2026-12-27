@@ -1,207 +1,579 @@
 #!/usr/bin/env python3
-"""Lokale Anonymisierung deutscher Texte (Prototyp).
+"""Lokale Anonymisierung deutscher Texte.
 
-Ergänzt prompt-anonymizer um deutsche Regeln für IBAN, Straße + Hausnummer
-und PLZ + Ort. Alles läuft lokal; die Zuordnung (mapping) enthält echte
-Daten und gehört nicht in die Cloud.
+Ergänzt prompt-anonymizer (spaCy) um deutsche Regeln für Adressen, Bankdaten,
+Telefonnummern, Datumsangaben und Namen in Anreden, Listen und Formularen.
+Alles läuft lokal; die Zuordnung (mapping) enthält echte Daten und gehört
+nicht in die Cloud.
+
+Ablauf: Alle Treffer werden als Stellen im ORIGINALTEXT gesammelt
+(Regeln, Namenserkennung, Namensteile) und am Schluss in einem einzigen
+Schritt ersetzt. So kann kein Platzhalter einen anderen zerstören.
 
 Nutzung:
   python anon.py anonymize mail.txt  -m mapping.json > mail_anon.txt
   python anon.py deanonymize antwort.txt -m mapping.json > antwort_final.txt
 """
-import argparse, json, re, sys
+import argparse, functools, json, re, sys
+from pathlib import Path
 
-IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s{0,2}[A-Z0-9]{4}){2,7}(?:\s{0,2}[A-Z0-9]{1,4})?\b")
+MONATE = ("Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember"
+          "|Jan|Feb|Mrz|Apr|Jun|Jul|Aug|Sept|Sep|Okt|Nov|Dez")
+
+# ---------------------------------------------------------------- Bank, Mail, Nummern
+IBAN = re.compile(r"\b[A-Z]{2}[ ]?\d{2}(?:\s{0,2}[A-Z0-9]{4}){2,7}(?:\s{0,2}[A-Z0-9]{1,4})?\b"
+                  r"|\b[a-zA-Z]{2}[ ]?\d{2}(?:[ .-]?\d{4}){3,7}(?:[ .-]?\d{1,4})?\b")
 # BIC: 4 Buchstaben Bank, Ländercode (DACH + Nachbarn), 2 Zeichen Ort, optional 3 Zeichen Filiale
 BIC = re.compile(r"\b[A-Z]{4}(?:DE|AT|CH|LU|NL|BE|FR|IT|PL|CZ|DK)[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b")
-# "Gartenstraße 12", "Hans-Böckler-Straße 22", "Hauptstr. 5-7"
-_SUFFIX = r"(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse|ring|damm|ufer|pfad|steig|chaussee)"
+# E-Mail-Adressen (auch mit unbekannten Endungen wie .example oder .schule)
+MAIL = re.compile(r"(?<![\w.%+-])[\w.%+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+\b")
+# "Steuer-ID: 12 345 678 901", "Versichertennummer A123456789", "Az. 4 K 123/26"
+KENNUNG = re.compile(
+    r"\b(?:Steuer-?ID|Steuer-?Id(?:ent)?(?:ifikations)?-?(?:nr|nummer)?|IdNr|Steuernummer|Steuer-?Nr"
+    r"|(?:Kranken|Sozial|Renten)?[Vv]ersicher(?:ten|ungs)-?(?:nummer|nr)|(?:Personal)?[Aa]usweis-?(?:nummer|nr)"
+    r"|Reisepass-?(?:nummer|nr)|Kunden-?(?:nummer|nr)|Konto-?(?:nummer|nr)|Kto|BLZ|Bankleitzahl"
+    r"|Mitglieds-?(?:nummer|nr)|Personal-?(?:nummer|nr)|Akten-?zeichen|Schüler-?(?:nummer|nr|ID))"
+    r"\.?[ ]?:?[ ]*(?:lautet[ ]|ist[ ])?(?P<wert>(?=(?:[ ./-]?[A-Z0-9]){0,24}?\d)[A-Z0-9](?:[ ./-]?[A-Z0-9]){3,24})(?!\w)")
+KENNZEICHEN = re.compile(r"\b(?!DIN|ISO|EU-|US-)[A-ZÄÖÜ]{1,3}-[A-Z]{1,2}[ -]?\d{1,4}[EH]?\b")
+LANGE_NUMMER = re.compile(r"(?<![\w.,/-])\d{8,}(?![\w/-]|[.,]\d)")
+# Telefon: beginnt mit +49, 0049, 0… oder (0…); Ziffernzahl prüft _telefon_ok
+TELEFON = re.compile(r"(?<![\w.,/+-])(?:\+\d{1,3}|\(?0\d)(?:[ ]?[-–/().]?[ ]?\d)+(?![\w])")
+
+# ---------------------------------------------------------------- Adressen
+# "Gartenstraße 12", "Hans-Böckler-Straße 22", "Hauptstr. 5-7", "Lange Straße 5"
+_SUFFIX = r"(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse|ring|damm|ufer|pfad|steig|chaussee|halde|graben|markt)"
 # Hausnummer mit optionalem Buchstaben ("12a", "12 b") und Bereich ("5-7");
 # ein Leerzeichen nach der Nummer gehört nicht mehr zur Adresse.
 _ZUSATZ = r"(?:[ ]?[a-zA-Z](?![\wäöüß]))?"
-_NR = r"[ ]\d{1,4}(?!\d)" + _ZUSATZ + r"(?:[ ]?[-–/][ ]?\d{1,4}(?!\d)" + _ZUSATZ + r")?"
-STRASSE = re.compile(r"\b(?:[A-ZÄÖÜ][\wäöüß.\-]*[ ])*[A-ZÄÖÜ][\wäöüß\-]*(?i:" + _SUFFIX + ")" + _NR)
-# "Am Rosengarten 14 b", "Im Winkel 3", "Auf dem Berg 5"
-STRASSE2 = re.compile(r"\b(?:Am|An der|An den|Im|Auf dem|Auf der|Zum|Zur|Unter den|Hinter dem)[ ][A-ZÄÖÜ][\wäöüß\-]+" + _NR)
-PLZ_ORT = re.compile(r"\b\d{5}[ ][A-ZÄÖÜ][\wäöüß\-]+(?:[ ](?:am|an der|im|bei)[ ][A-ZÄÖÜ][\wäöüß\-]+)?")
-# Geburtsdaten / Datumsangaben: 12.05.2011, 3.11.10, 12. Mai 2011
-DATUM = re.compile(r"\b\d{1,2}\.\s?\d{1,2}\.\s?(?:\d{4}|\d{2})\b|\b\d{1,2}\.\s?(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s\d{4}\b")
+_NR = r"[ ]\d{1,4}(?!\d|\.\d|:\d|[ ]?Uhr|[ ]?%|[ ]?Euro)" + _ZUSATZ + r"(?:[ ]?[-–/][ ]?\d{1,4}(?!\d)" + _ZUSATZ + r")?"
+_GROSS = r"[A-ZÄÖÜ][\wäöüß\-]{0,60}"  # Längen begrenzt, damit seltsame Eingaben nicht hängen
+STRASSE = re.compile(r"\b(?:" + _GROSS + r"\.?[ ]){0,3}(?:[A-ZÄÖÜ][\wäöüß\-]{0,60}(?i:" + _SUFFIX + r")|"
+                     r"(?<=[ ])(?:Stra(?:ß|ss)e|Str\.|Weg|Platz|Allee|Gasse|Ring|Damm|Ufer|Markt))" + _NR)
+# "Am Rosengarten 14 b", "Im Winkel 3", "Auf dem Berg 5", "An der Alten Mühle 7"
+_KEIN_ORT = (r"(?!(?:Jahr|Jahre|Schuljahr|Halbjahr|Raum|Zimmer|Kapitel|Abschnitt|Absatz|Alter|Zeitraum|Fach|Punkt|Klasse|Block"
+             r"|Anhang|Artikel|Paragraph|Schnitt|Stand|Stockwerk|Quartal|Band|Teil|Gebäude|Montag|Dienstag|Mittwoch|Donnerstag"
+             r"|Freitag|Samstag|Sonntag|" + MONATE + r")\b)")
+STRASSE2 = re.compile(r"\b(?:Am|An der|An den|An dem|Im|In der|In den|Auf dem|Auf der|Zum|Zur|Unter den|Unter der|Hinter dem|Hinter der|Beim|Vor dem)"
+                      r"[ ]" + _KEIN_ORT + _GROSS + r"(?:[ ]" + _GROSS + r"){0,2}" + _NR)
+PLZ_ORT = re.compile(r"(?:\b(?:D|DE|A|CH)[- ])?\b\d{5}[ ](?!(?:Euro|EUR|Schüler|Schülerinnen|Kinder|Personen|Stück|Menschen|Teilnehmer|Mitglieder|Einwohner)\b)"
+                     r"(?:(?:Bad|Sankt|St\.|Markt|Groß|Klein|Ober|Unter|Hohen)[ ])?[A-ZÄÖÜ][\wäöüß\-]+"
+                     r"(?:[ ](?:am|an der|an den|im|in der|bei|ob der|unter|auf der|vor der|a\.|i\.|b\.)[ ]?[A-ZÄÖÜ][\wäöüß\-]+)?")
 
-# Wörter, die die Namenserkennung fälschlich als Ort/Adresse maskiert
-ALLOW = ["Elternbrief", "Elternvertreterin", "Elternvertreter", "Nachteilsausgleich", "Klassenkonferenz", "Schulleitung",
-         "Betreff", "Gemeinschaftsschule", "Grundschule", "Realschule", "Werkrealschule", "Gymnasium",
-         "Ihres Sohnes", "Ihrer Tochter", "Ihres Kindes",
-         "Kreditinstitut", "Kontoinhaber", "Verwendungszweck", "Bankverbindung",
-         "Gespräch", "Gesprächs", "Gespräche"]
+# ---------------------------------------------------------------- Datum
+# 12.05.2011, 3.11.10, 12.05., 2011-05-12, 12/05/2011, 12. Mai (2011)
+_TAG, _MON = r"(?:0?[1-9]|[12]\d|3[01])", r"(?:0?[1-9]|1[0-2])"
+DATUM = re.compile(
+    r"\b\d{1,2}\.\s?\d{1,2}\.\s?(?:\d{4}|\d{2})\b"
+    r"|\b(?:19|20)\d{2}-" + _MON + "-" + _TAG + r"\b"
+    r"|(?<![\w/])" + _TAG + "/" + _MON + r"/(?:\d{4}|\d{2})(?![\w/])"
+    r"|\b" + _TAG + r"\.[ ]?(?:" + MONATE + r")\b\.?(?:[ ](?:\d{4}|['’]\d{2}|\d{2}(?![\d.:]|[ ]Uhr)))?"
+    r"|(?<![\w.])" + _TAG + r"\.[ ]?" + _MON + r"\.(?![\d\w])")
 
-# Anreden/Rollen, die nie als eigener Name gelten (siehe _namen_nachziehen)
-ROLLEN = {"Herr", "Herrn", "Frau", "Dr", "Familie", "Sohn", "Sohnes", "Tochter", "Kind", "Kindes",
+# ---------------------------------------------------------------- Wortlisten
+# Anreden/Rollen, die nie als eigener Name gelten
+ROLLEN = {"Herr", "Herrn", "Frau", "Hr", "Hrn", "Fr", "Dr", "Prof", "Dipl", "Mag", "Familie", "Fam", "Eheleute", "Sohn", "Sohnes", "Tochter", "Kind", "Kindes",
           "Schüler", "Schülerin", "Schülers", "Ihr", "Ihre", "Ihres", "Ihrer", "Ihren", "Ihrem",
           "Uns", "Wir", "Sie", "Hause", "Zuhause", "Eltern", "Mutter", "Vater"}
 
-# E-Mail-Adressen (auch mit unbekannten Endungen wie .example oder .schule)
-MAIL = re.compile(r"\b[\w.%+-]+@[\w-]+(?:\.[\w-]+)+\b")
+# Weitere Wörter, die die Namenserkennung fälschlich als Name oder Ort meldet.
+# Nur Wörter aufnehmen, die praktisch nie Nachname sind (also nicht "Koch" oder "Schulz").
+STOPP = ROLLEN | set("""
+Elternbrief Elternbriefe Elternabend Elternvertreter Elternvertreterin Elternbeirat Nachteilsausgleich Klassenkonferenz
+Schulleitung Schulleiter Schulleiterin Konrektor Konrektorin Rektor Rektorin Direktor Direktorin Sekretariat
+Klassenlehrer Klassenlehrerin Klassenlehrers Klassenleitung Klassenleiter Klassenleiterin Fachlehrer Fachlehrerin
+Lehrerin Lehrkraft Lehrkräfte Schulsozialarbeit Schulsozialarbeiter Schulsozialarbeiterin Schulbegleitung Klassenliste
+Schülerliste Teilnehmerliste Notenliste Betreff Anlage Anlagen Datum Uhrzeit Ort Klasse Klassen Schule Gemeinschaftsschule
+Grundschule Realschule Werkrealschule Gymnasium Hauptschule Gesamtschule Berufsschule Förderschule Kindergarten
+Überprüfung Förderplan Förderziel Maßnahme Maßnahmen Beobachtung Beschluss Ergebnis Thema Themen Frage Antwort Pausenhof Hochachtungsvoll
+Betrifft Cc Bcc Büro Vorfall Zeugin Zeuge Handys Mensa Kiosk Pausenhof Antrag Antragsteller Antragstellerin Rechnung Kunde Kundin
+Kreditinstitut Kontoinhaber Kontoinhaberin Verwendungszweck Bankverbindung IBAN BIC Bank Konto
+Gespräch Gesprächs Gespräche Protokoll Zeugnis Zeugnisse Klassenarbeit Klassenfahrt Schulausflug Ausflug Unterricht
+Schulordnung Hausaufgaben Entschuldigung Einladung Information Hinweis Rückmeldung Termin Termine Anmeldung Abmeldung
+Name Namen Vorname Vornamen Nachname Nachnamen Familienname Geburtsname Geburtsdatum Geburtsort Geburtstag Adresse
+Anschrift Straße Hausnummer Wohnort Postleitzahl PLZ Telefon Telefonnummer Tel Mobil Handy Handynummer Fax E-Mail Email
+Mail Erziehungsberechtigte Erziehungsberechtigter Erziehungsberechtigten Sorgeberechtigte Sorgeberechtigten
+Ansprechpartner Ansprechpartnerin Unterschrift Bemerkung Bemerkungen Notiz Status Nummer Nr Kennzeichen Steuer-ID
+Versichertennummer Kundennummer Wohnhaft Geboren Hallo Hi Hey Liebe Lieber Liebes Guten Tag Morgen Abend Moin Servus Sehr
+Geehrte Geehrter Mit Freundlichen Freundliche Viele Beste Herzliche Schöne Grüße Grüßen Gruß Danke Vielen Dank Bitte LG VG MfG
+Damen Herren Kollege Kollegen Kollegin Kolleginnen Kollegium Kinder Mädchen Jungen Team Alle Zusammen Freunde
+Schülerinnen Lehrer Bruder Schwester Bruders Geschwister Oma Opa Tante Onkel Großeltern Mama Papa Mutti Vati
+Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag Heute Gestern Morgen Deutsch Mathe Mathematik Englisch
+Französisch Sport Musik Kunst Biologie Chemie Physik Geschichte Informatik Technik Religion Ethik Deutschland
+Ich Du Er Es Ihnen Ihn Ihm Mein Meine Meinen Meinem Meiner Dein Deine Unser Unsere Unseren Unserem Der Die Das Den Dem Des
+Ein Eine Einen Einem Einer Und Oder Aber Auch Wenn Weil Dass Als Am Im In An Auf Zu Zum Zur Von Vom Vor Nach Seit Bei Beim
+Für Gegen Ohne Über Unter Wie Was Wer Wo Wann Warum Dies Diese Dieser Dieses Ja Nein Nicht Noch Nun Leider Gerne
+""".split()) | set(MONATE.split("|")) - {"August", "Jan", "April", "Juli", "Mai"}
+_STOPP_KLEIN = {w.lower() for w in STOPP} - {"jan", "mai"}
+# Zusammensetzungen aus dem Schulalltag: "Elterngespräch", "Klassenfahrten", "Schulsozialarbeiterin"
+_SCHULWORT = re.compile(
+    r"(?:Klassen|Schul|Schüler|Eltern|Lehrer|Fach|Sport|Zeugnis|Förder|Lern|Unterrichts|Prüfungs|Noten|Kurs|Jahrgangs|Berufs|Telefon|Haus|Beratungs)"
+    r"\w*?(?:gespräche?s?|abende?s?|liste|listen|briefe?s?|konferenz(?:en)?|leitung(?:en)?|leiter(?:in|innen|s)?|lehrer(?:in|innen|s|n)?|lehrkr[aä]fte?"
+    r"|fahrt(?:en)?|arbeit(?:en)?|arbeiter(?:in|innen|s)?|vertretung|vertreter(?:in|innen)?|plan|pläne|stunden?|zimmer|raum|sprecher(?:in|innen)?|hof"
+    r"|unterricht(?:s)?|jahr(?:es)?|ordnung|amt|berat(?:er|erin|ung)|bericht|plätze?|begleit(?:er|erin|ung)|psycholog(?:e|in)|aufgaben?|notizen?)")
 
-RULES = [("Mail", MAIL), ("IBAN", IBAN), ("BIC", BIC), ("Strasse", STRASSE), ("Strasse", STRASSE2), ("PLZ_Ort", PLZ_ORT), ("Datum", DATUM)]
+# Wörter, auf die nach "Frau/Herr" noch der eigentliche Name folgt (oder gar keiner)
+AMT = {"Rektor", "Rektorin", "Konrektor", "Konrektorin", "Direktor", "Direktorin", "Doktor", "Professor", "Professorin",
+       "Kollege", "Kollegen", "Kollegin", "Präsident", "Präsidentin", "Minister", "Ministerin", "Bürgermeister",
+       "Bürgermeisterin", "Oberbürgermeister", "Oberbürgermeisterin", "Schulleiter", "Schulleiterin", "Klassenlehrer",
+       "Klassenlehrerin", "Vater", "Mutter", "Nachbar", "Nachbarin", "Mag", "Ing", "Dipl", "Prof", "Dr", "Studienrat",
+       "Studienrätin", "Oberstudienrat", "Oberstudienrätin", "Studiendirektor", "Studiendirektorin", "Pfarrer", "Pfarrerin"}
+
+# Namen/Ausdrücke, die die Bibliothek gar nicht erst melden soll
+ALLOW = ["Ihres Sohnes", "Ihrer Tochter", "Ihres Kindes"]
+
+_PARTIKEL = r"(?:von|vom|van|de|der|den|dem|zu|zum|zur|al|el|bin|ibn|ten|ter|di|da|dos|del|della|la|le|du)"
+_WORT = r"[^\W\d_](?:[\w'’]*[\w])?(?:-[^\W\d_][\w'’]*)*"
+_GWORT = r"(?=[^\W\d_])(?-i:(?![a-zäöüß]))" + _WORT  # großgeschriebenes Wort, auch É, Ş, Ö …
+_NAME = r"(?:" + _PARTIKEL + r"[ ]){0,3}" + _GWORT
+
+ANREDE = re.compile(r"\b(?:Frau|Herrn?|Hr\.|Fr\.|Fam\.|Familie|Eheleuten?|Fräulein|Dr\.|Prof\.)(?=\s)")
+_TITEL = re.compile(r"(?:Dr|Prof|Dipl|Mag|Ing|med|phil|rer|nat|jur|h|c|dent|vet|paed|theol|habil)\.(?:-Ing\.)?[ ]?")
+# "Mit freundlichen Grüßen\nT. Reinhardt", "LG Thomas"
+GRUSS = re.compile(r"(?:Grüßen|Grüssen|Grüße|Grüsse|Gruß|Gruss|\bLG|\bVG|\bMfG|\blg|\bvg)[ ]?[,!.]?(?:[ ]*\n\s*|[ ]+)"
+                   r"(?:i\.[ ]?[AV]\.[ ]?)?(?P<wert>(?:(?:[A-ZÄÖÜ][a-z]?\.[ ]?)|(?:" + _NAME + r"[ ]?)){1,4})(?=[ ]*(?:\n|$|,|\())")
+GRUSS_KLEIN = re.compile(r"\b(?:lg|vg|LG|VG|gruß|grüße)[ ]?,?[ \n]+(?P<wert>[a-zäöüß]{3,})[ ]*(?=\n|$)")
+# "Hallo Lena,", "Liebe Mia und lieber Jonas,"
+GRUSSANREDE = re.compile(r"\b(?:Hallo|Hi|Hey|Liebe[rs]?|liebe[rs]?|Guten (?:Tag|Morgen|Abend)|Moin|Servus)[ ](?P<wert>" + _GWORT
+                         + r"(?:[ ]" + _GWORT + r")?)(?=[ ]*[,!\n]|[ ]und[ ])")
+# "Name: Lena Müller", "Mutter: Keller, Sabine"
+_FELDNAME = (r"(?:Name|Vorname|Nachname|Familienname|Geburtsname|Vor- und Nachname|Name,? Vorname|Name des Kindes|Name der Schülerin"
+             r"|Name des Schülers|Schüler|Schülerin|Schüler/in|Schüler\*in|Schüler:in|Schüler\(in\)|Kind|Mutter|Vater|Eltern"
+             r"|Klassenlehrer|Klassenlehrerin|Klassenlehrkraft|Lehrer|Lehrerin|Lehrkraft|Schulleiter|Schulleiterin|Schulleitung"
+             r"|Erziehungsberechtigter?n?|Erziehungsberechtigte\(r\)|Sorgeberechtigter?n?|Ansprechpartner|Ansprechpartnerin|Kontaktperson"
+             r"|Unterschrift|Kontoinhaber|Kontoinhaberin|Patient|Patientin|Teilnehmer|Teilnehmerin|Protokollant|Protokollantin|Protokoll"
+             r"|Teilnehmende|Anwesend|Anwesende|Absender|Empfänger|Von|An|Cc)")
+FELD = re.compile(r"(?m)(?:^|(?<=[|;\t]))[ ]*" + _FELDNAME + r"[ ]?:[ \t]*(?P<wert>[^\n|;\t<@]{2,120})")
+# "Müller, Lena" / "3. von der Heide, Paul" / "Müller; Lena" als ganze Zeile oder Zeilenanfang einer Tabelle
+LISTE = re.compile(r"(?m)^[ ]*(?:[-•*]|\d{1,3}[.)]?)?[ \t]*(?P<nach>" + _NAME + r"(?:[ ]" + _GWORT + r")?)[ ]?(?P<sep>[,;\t])[ ]?"
+                   r"(?P<vor>" + _GWORT + r"(?:[ ]" + _GWORT + r"){0,2})[ ]*(?=$|[,;\t|(]|[ ]\d)")
+_NAMENSKOPF = re.compile(r"(?i)^(?:(?:vor|nach|familien|geburts|ruf)?name[n]?(?:,? ?vorname)?|schüler(?:in|/in|\*in|:in|\(in\)|innen)?|kind|mutter|vater"
+                         r"|eltern(?:teil)?|erziehungsberechtigter?n?|sorgeberechtigter?n?|lehrkraft|lehrer(?:in)?|klassenlehrer(?:in)?"
+                         r"|ansprechpartner(?:in)?|teilnehmer(?:in|innen)?|name des kindes)$")
+
+# Reihenfolge = Vorrang: was eine Regel belegt, sehen die folgenden nicht mehr
+RULES = [("Mail", MAIL), ("IBAN", IBAN), ("Nummer", KENNUNG), ("BIC", BIC), ("Datum", DATUM), ("Strasse", STRASSE),
+         ("Strasse", STRASSE2), ("PLZ_Ort", PLZ_ORT), ("Telefon", TELEFON), ("Kennzeichen", KENNZEICHEN), ("Nummer", LANGE_NUMMER)]
+ARTEN = ["Name", "Adresse", "Telefon", "Mail", "IBAN", "BIC", "Strasse", "PLZ_Ort", "Datum", "Kennzeichen", "Nummer",
+         "Kreditkarte", "Zusatz"]
+PLATZHALTER = re.compile(r"<(?:" + "|".join(ARTEN) + r")_\d+>")
+_AUS_BIBLIOTHEK = {"PERSON": "Name", "LOCATION": "Adresse", "PHONE_NUMBER": "Telefon", "EMAIL_ADDRESS": "Mail",
+                   "CREDIT_CARD": "Kreditkarte"}
 
 
-def _pre_pass(text):
-    mapping, counts = {}, {}
-    for label, rx in RULES:
-        def sub(m, label=label):
-            for ph, orig in mapping.items():
-                if orig == m.group(0):
-                    return ph
-            counts[label] = counts.get(label, 0) + 1
-            ph = f"<{label}_{counts[label]}>"
-            mapping[ph] = m.group(0)
-            return ph
-        text = rx.sub(sub, text)
-    return text, mapping
+# ---------------------------------------------------------------- Stellen sammeln
+class Stellen:
+    """Überschneidungsfreie Fundstellen (Anfang, Ende, Art) im Originaltext."""
+
+    def __init__(self, text):
+        self.text = text
+        self.liste = []
+        self.belegt = bytearray(len(text))
+
+    def maskiert(self):
+        """Text gleicher Länge, in dem belegte Zeichen für Regeln unsichtbar sind."""
+        return "".join("\0" if b else c for c, b in zip(self.text, self.belegt))
+
+    def frei(self, a, e):
+        """Teilstücke von a..e, die weder belegt sind noch über ein Zeilenende reichen."""
+        start = None
+        for i in range(a, e + 1):
+            zu = i == e or self.belegt[i] or self.text[i] == "\n"
+            if zu and start is not None:
+                yield start, i
+                start = None
+            elif not zu and start is None:
+                start = i
+
+    def setzen(self, a, e, art):
+        if a < e and not any(self.belegt[a:e]):
+            self.liste.append((a, e, art))
+            self.belegt[a:e] = b"\1" * (e - a)
 
 
+def _ist_stopp(wort):
+    kern = wort.strip(".,;:!?()\"'„“”»«*_")
+    return not kern or kern in STOPP or kern.lower() in _STOPP_KLEIN or _SCHULWORT.fullmatch(kern) is not None
+
+
+def _telefon_ok(wert):
+    ziffern = sum(c.isdigit() for c in wert)
+    return 6 <= ziffern <= 15 and not re.fullmatch(r"0\d?[.]\d+", wert)
+
+
+def _regeln(st):
+    for m in PLATZHALTER.finditer(st.text):  # schon vorhandene Platzhalter nicht anfassen
+        st.setzen(m.start(), m.end(), None)
+    for art, rx in RULES:
+        for m in rx.finditer(st.maskiert()):
+            a, e = m.span("wert") if "wert" in rx.groupindex else m.span()
+            if art == "Telefon" and not _telefon_ok(m.group(0)):
+                continue
+            if art == "Telefon" and m.group(0).startswith("(") and ")" not in m.group(0):
+                a += 1
+            if art == "Strasse":  # "Wohnhaft Marktplatz 3" -> nur "Marktplatz 3"
+                while (w := re.match(r"(\S+)[ ]", st.text[a:e])) and _ist_stopp(w.group(1)) \
+                        and w.group(1) not in ("Am", "An", "Im", "In", "Auf", "Zum", "Zur", "Unter", "Beim", "Vor"):
+                    a += w.end()
+            st.setzen(a, e, art)
+
+
+def _namen_in(st, a, e):
+    """Aus einem Bereich die reinen Namen setzen: Rollen, Satzzeichen und Zeilenenden trennen."""
+    for x, y in list(st.frei(a, e)):
+        lauf = None
+        for w in re.finditer(r"[^\W_][\w'’.-]*|\S", st.text[x:y]):
+            ws, we = x + w.start(), x + w.end()
+            wort = w.group(0)
+            klein_partikel = re.fullmatch(_PARTIKEL, wort)
+            initiale = re.fullmatch(r"[^\W\d_][a-z]?\.", wort) and wort not in ("Dr.", "Hr.", "Fr.", "Ing.", "Nr.")
+            gut = wort[0].isalpha() and (klein_partikel or initiale or not _ist_stopp(wort)) \
+                and not re.fullmatch(r"(?:und|oder|sowie|mit|für|ist|hat)", wort)
+            if gut and not initiale:
+                while we > ws and st.text[we - 1] in ".'’-":
+                    we -= 1
+            if gut:
+                lauf = (lauf[0], we) if lauf else (None if klein_partikel and not _folgt_name(st, we, y) else (ws, we))
+            if (not gut or we < x + w.end()) and lauf:
+                _name_setzen(st, *lauf)
+                lauf = None
+        if lauf:
+            _name_setzen(st, *lauf)
+
+
+def _folgt_name(st, a, e):
+    return re.match(r"[ ](?:" + _PARTIKEL + r"[ ])*" + _GWORT, st.text[a:e]) is not None
+
+
+def _name_setzen(st, a, e):
+    # Partikel oder Initiale am Ende gehören nicht zum Namen
+    while (w := re.search(r"[ ]" + _PARTIKEL + r"$", st.text[a:e])):
+        e = a + w.start()
+    if sum(c.isalpha() for c in st.text[a:e]) >= 2:
+        st.setzen(a, e, "Name")
+
+
+def _anreden(st, wortart):
+    """Name nach "Frau", "Herrn", "Familie", "Dr." usw., auch wenn ihn kein Sprachmodell erkennt."""
+    t = st.text
+    for m in ANREDE.finditer(t):
+        anrede = m.group(0)
+        pos = m.end()
+        pos += re.match(r"[ ]*\n?[ ]*", t[pos:]).end()
+        while True:  # Titel und Ämter überspringen
+            if (w := _TITEL.match(t, pos)):
+                pos = w.end()
+            elif (w := re.compile(_GWORT + r"[ ]").match(t, pos)) and w.group(0).strip() in AMT:
+                pos = w.end()
+            else:
+                break
+        erst = re.compile(_NAME).match(t, pos)
+        if not erst:
+            continue
+        wort = erst.group(0).split(" ")[-1]
+        if wort in AMT or (_ist_stopp(wort) and wort not in {"Schüler", "Lehrer", "Sport", "Kunst", "Morgen", "Abend"}):
+            continue
+        davor = re.search(r"\b(?:[Dd]ie|[Dd]er|[Ee]ine|[Ee]iner|[Kk]eine|[Mm]eine|[Mm]einer|[Ii]hre|[Ii]hrer|[Dd]eine|[Ss]eine|[Ss]einer|[Jj]ede|[Uu]nsere)[ ]$", t[:m.start()])
+        if (davor or anrede in ("Familie", "Eheleute", "Eheleuten")) and wortart(erst.end() - len(wort)) in ("NOUN", "VERB", "ADJ", "ADV"):
+            continue
+        e = erst.end()
+        weiter = re.compile(r"[ ]" + _NAME)
+        for _ in range(3):  # weitere Namensteile nur, wenn sie Eigennamen sind
+            w = weiter.match(t, e)
+            if not w or _ist_stopp(w.group(0).split(" ")[-1]):
+                break
+            letztes = w.end() - len(w.group(0).split(" ")[-1])
+            if wortart(letztes) != "PROPN":
+                break
+            e = w.end()
+        _namen_in(st, pos, e) if not any(st.belegt[pos:e]) else None
+
+
+@functools.lru_cache(maxsize=None)
+def _vornamen():
+    zeilen = (Path(__file__).resolve().parent / "vornamen.txt").read_text(encoding="utf-8").splitlines()
+    return frozenset(n for z in zeilen if not z.startswith("#") for n in z.split())
+
+
+def _bekannte_vornamen(st, wortart):
+    """Häufige Vornamen aus der Liste, samt direkt folgendem Nachnamen ("Finn Berger")."""
+    t = st.text
+    for m in re.finditer(r"(?<![\w-])" + _GWORT, t):
+        wort = m.group(0)
+        if not (wort in _vornamen() or (wort.endswith("s") and wort[:-1] in _vornamen()) or wort.split("-")[0] in _vornamen()):
+            continue
+        a, e = m.span()
+        w = re.compile(r"[ ]" + _NAME).match(t, e)
+        if w and wort in _vornamen():
+            letztes = w.group(0).split(" ")[-1]
+            if not _ist_stopp(letztes) and wortart(w.end() - len(letztes)) == "PROPN":
+                e = w.end()
+        if wort not in _vornamen() and wort.endswith("s") and wort[:-1] in _vornamen():
+            e -= 1  # "Finns Tasche" -> "<Name_1>s Tasche"
+        if not any(st.belegt[a:e]):
+            st.setzen(a, e, "Name")
+
+
+def _formular(st, erkannt):
+    """Namen in Formularfeldern, Grußformeln, Listen und Tabellenspalten."""
+    t = st.text
+    for m in FELD.finditer(t):
+        wert = m.group("wert")
+        if re.match(r"[ ]*" + _NAME, wert):
+            ende = re.match(r"[ ]*(?:(?:" + _NAME + r"|[A-ZÄÖÜ]\.|Dr\.|Prof\.)(?:[ ]*(?:,|/|&|und)?[ ]*)){1,12}", wert)
+            _namen_in(st, m.start("wert"), m.start("wert") + (ende.end() if ende else len(wert)))
+    for m in list(GRUSS.finditer(t)) + list(GRUSS_KLEIN.finditer(t)):
+        _namen_in(st, *m.span("wert"))
+    zeilen = [m for m in LISTE.finditer(t)
+              if not any(_ist_stopp(w) for w in (m.group("nach") + " " + m.group("vor")).split() if not re.fullmatch(_PARTIKEL, w))]
+    for m in zeilen:  # einzelne Zeile nur, wenn der Vorname als Name bekannt ist
+        if len(zeilen) >= 2 or erkannt(*m.span("vor")):
+            _namen_in(st, *m.span("nach"))
+            _namen_in(st, *m.span("vor"))
+    _spalten(st)
+
+
+def _spalten(st):
+    """Tabellen: Unter einer Kopfzelle wie "Name" oder "Vorname" steht in jeder Zeile ein Name."""
+    kopf, trenner, pos = None, None, 0
+    for zeile in st.text.split("\n"):
+        t = next((z for z in ("|", "\t", ";") if zeile.count(z) >= 1), None)
+        if t is None or (trenner and t != trenner):
+            kopf = trenner = None
+        else:
+            zellen = zeile.split(t)
+            if kopf is None:
+                treffer = [i for i, z in enumerate(zellen) if _NAMENSKOPF.match(z.strip())]
+                if treffer:
+                    kopf, trenner = treffer, t
+            else:
+                a = pos
+                for i, z in enumerate(zellen):
+                    if i in kopf and re.match(r"\s*" + _NAME, z):
+                        _namen_in(st, a, a + len(z))
+                    a += len(z) + 1
+        pos += len(zeile) + 1
+
+
+def _namensteile(st, bekannte=()):
+    """Teile erkannter Namen auch einzeln ersetzen.
+
+    Wird "Sabine Müller" erkannt, bleibt sonst "Frau Müller" an anderer Stelle
+    stehen. Der Genitiv ("Lenas") behält sein s: "<Name_1>s Mutter".
+    """
+    werte = {st.text[a:e] for a, e, art in st.liste if art == "Name"} | set(bekannte)
+    teile = set()
+    for wert in werte:
+        if len(wert) >= 3:
+            teile.add(wert)
+        teile.update(t for t in re.findall(_WORT, wert) if t[0].isupper() and len(t) >= 3 and not _ist_stopp(t))
+        for t in re.findall(_WORT, wert):  # Doppelnamen: "Schneider-Vogt" -> auch "Vogt"
+            if "-" in t:
+                teile.update(h for h in t.split("-") if len(h) >= 4 and h[0].isupper() and not _ist_stopp(h))
+    # Genitiv zurückschneiden, wenn die Grundform auch bekannt ist
+    neu = []
+    for a, e, art in st.liste:
+        w = st.text[a:e]
+        if art == "Name" and w.endswith("s") and w[:-1] in teile:
+            st.belegt[e - 1] = 0
+            e -= 1
+        neu.append((a, e, art))
+    st.liste = neu
+    teile = {t for t in teile if not (t.endswith("s") and t[:-1] in teile)}
+    for teil in sorted(teile, key=lambda t: (-len(t), t)):
+        for m in re.finditer(r"(?<!\w)" + re.escape(teil) + r"(?=s?(?!\w))", st.maskiert()):
+            st.setzen(m.start(), m.end(), "Name")
+
+
+# ---------------------------------------------------------------- Sprachmodelle
 def _offline():
     """E-Mail-Erkennung (tldextract) soll keine Liste aus dem Internet laden."""
     import tldextract
     if not getattr(tldextract, "_anon_offline", False):
-        tldextract.extract = tldextract.TLDExtract(suffix_list_urls=())
+        tldextract.extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
         tldextract._anon_offline = True
 
 
-def _zeilen_trennen(text, mapping):
-    """Ein erkannter Wert reicht nie über ein Zeilenende hinaus.
-
-    Die Namenserkennung fasst sonst z. B. "Musterbank Neustadt" und das
-    "IBAN" der nächsten Zeile zusammen; die Zeilenstruktur ginge verloren.
-    """
-    for ph, orig in list(mapping.items()):
-        if "\n" in orig:
-            vorn, rest = orig.split("\n", 1)
-            mapping[ph] = vorn
-            text = text.replace(ph, ph + "\n" + rest)
-    for ph, orig in list(mapping.items()):
-        kern = orig.rstrip()
-        if kern and kern != orig:
-            mapping[ph] = kern
-            text = text.replace(ph, ph + orig[len(kern):])
-    return text, mapping
-
-
-def _naechste_nr(mapping, art="Name"):
-    nummern = [int(k[len(art) + 2:-1]) for k in mapping if re.fullmatch(rf"<{art}_\d+>", k)]
-    return max(nummern, default=0) + 1
-
-
-def _namen_nachziehen(text, mapping):
-    """Teile erkannter Namen auch einzeln ersetzen.
-
-    Wird "Sabine Müller" erkannt, bleibt sonst "Frau Müller" an anderer Stelle
-    im Klartext stehen. Jeder Namensteil bekommt einen Platzhalter; ist ein Teil
-    schon allein erkannt worden, wird dessen Platzhalter wiederverwendet.
-    """
-    # Anrede/Rolle vorn ("Herr Markus Hoffmann", "Sohnes Leon") gehört nicht zum Namen
-    for ph, orig in list(mapping.items()):
-        if not ph.startswith("<Name_"):
-            continue
-        woerter = orig.split(" ")
-        i = 0
-        while i < len(woerter) - 1 and woerter[i].rstrip(".") in ROLLEN:
-            i += 1
-        if i:
-            text = text.replace(ph, " ".join(woerter[:i]) + " " + ph)
-            mapping[ph] = " ".join(woerter[i:])
-    # Vorname vor erkanntem Nachnamen: "Frau Erika <Name_1>" -> "Erika" ist auch ein Name
-    rollen = "|".join(sorted(ROLLEN, key=len, reverse=True))
-    vorname = re.compile(r"\b(?:" + rollen + r")\s+([^\W\d_][^\W\d_-]*(?:-[^\W\d_]+)*)(?=\s+<Name_\d+>)")
-    for m in list(vorname.finditer(text)):
-        wort = m.group(1)
-        if wort[0].isupper() and wort not in ROLLEN:
-            if wort not in mapping.values():
-                mapping[f"<Name_{_naechste_nr(mapping)}>"] = wort
-    wert_zu_ph = {}
-    for k, v in mapping.items():
-        wert_zu_ph.setdefault(v, k)
-    teile = set()
-    for ph, orig in list(mapping.items()):
-        if ph.startswith("<Name_"):
-            teile.update(t for t in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", orig)
-                         if t[0].isupper() and t not in ROLLEN and len(t) >= 3)
-    for teil in sorted(teile, key=len, reverse=True):
-        rx = re.compile(r"(?<![\w<])" + re.escape(teil) + r"(?![\w>])")
-        if not rx.search(text):
-            continue
-        ph = wert_zu_ph.get(teil)
-        if ph is None:
-            ph = f"<Name_{_naechste_nr(mapping)}>"
-            mapping[ph] = teil
-            wert_zu_ph[teil] = ph
-        text = rx.sub(ph, text)
-    return text, mapping
-
-
 def _modelle():
-    """Installierte deutsche Sprachmodelle; ist beides da, laufen beide nacheinander,
+    """Installierte deutsche Sprachmodelle; ist beides da, laufen beide,
     weil jedes Namen findet, die das andere übersieht."""
     import spacy
     return [g for g in ("lg", "sm") if spacy.util.is_package(f"de_core_news_{g}")] or ["sm"]
 
 
-def _ner_durchlauf(text, mapping, groesse, language):
+@functools.lru_cache(maxsize=None)
+def _analysator(groesse, language="de"):
+    """Lädt ein Sprachmodell einmal und behält es im Arbeitsspeicher."""
     from prompt_anonymizer import PromptAnonymizer
-    # vorhandene Platzhalter verstecken: die Bibliothek soll sie weder neu ersetzen
-    # noch mit ihren eigenen "<Name_1>" verwechseln
-    versteckt = {}
-    for i, ph in enumerate(sorted(mapping, key=len, reverse=True)):
-        versteck = f"<P_{i}>"
-        versteckt[versteck] = ph
-        text = text.replace(ph, versteck)
-    pa = PromptAnonymizer(languages=[language], allow_list=ALLOW + [v.strip("<>") for v in versteckt], model_size=groesse)
-    res = pa.anonymize(text, language=language)
-    out = res.text
-    zaehler = {}
-    for ph in mapping:
-        art, _, nr = ph.strip("<>").rpartition("_")
-        if nr.isdigit():
-            zaehler[art] = max(zaehler.get(art, 0), int(nr))
-    # Platzhalter der Bibliothek in eigene, fortlaufende Nummern umbenennen
-    for ph, orig in sorted(res.mapping.items(), key=lambda kv: len(kv[0]), reverse=True):
-        art = ph.strip("<>").rpartition("_")[0].replace("MyNumber", "Telefon")
-        zaehler[art] = zaehler.get(art, 0) + 1
-        neu = f"<{art}_{zaehler[art]}>"
-        out = out.replace(ph, "\0" + neu[1:])  # \0 schützt vor erneutem Ersetzen
-        mapping[neu] = orig
-    out = out.replace("\0", "<")
-    for versteck, ph in versteckt.items():
-        out = out.replace(versteck, ph)
-        for k, v in mapping.items():
-            if versteck in v:  # Treffer, der einen versteckten Platzhalter umschließt
-                mapping[k] = v.replace(versteck, ph)
-    return out, mapping
-
-
-def _fehltreffer_zurueck(text, mapping):
-    """Als Name erkannte Rollen-/Funktionswörter ("Sohn", "Uns") wieder einsetzen."""
-    for ph, orig in list(mapping.items()):
-        if ph.startswith("<Name_") and orig.strip() in ROLLEN:
-            text = text.replace(ph, orig)
-            del mapping[ph]
-    return text, mapping
-
-
-def anonymize(text, language="de"):
     _offline()
-    out, mapping = _pre_pass(text)
+    pa = PromptAnonymizer(languages=[language], allow_list=ALLOW, model_size=groesse, entities=list(_AUS_BIBLIOTHEK))
+    pa.anonymize("Probe", language=language)  # Modell jetzt laden, nicht erst beim ersten Text
+    return pa
+
+
+def vorladen():
     for groesse in _modelle():
-        out, mapping = _ner_durchlauf(out, mapping, groesse, language)
-    out, mapping = _zeilen_trennen(out, mapping)
-    out, mapping = _fehltreffer_zurueck(out, mapping)
-    return _namen_nachziehen(out, mapping)
+        _analysator(groesse)
+
+
+def _modell_treffer(text, language):
+    """Fundstellen beider Modelle; überlappende werden vereinigt (lieber zu viel als zu wenig)."""
+    roh, doks = [], []
+    for groesse in _modelle():
+        pa = _analysator(groesse, language)
+        for s in pa.anonymize(text, language=language).entities:
+            if s.entity_type in _AUS_BIBLIOTHEK:
+                roh.append([s.start, s.end, _AUS_BIBLIOTHEK[s.entity_type]])
+        doks.append(pa.analyzer.nlp_engine.nlp[language](text))
+    vereint = []
+    for a, e, art in sorted(roh, key=lambda r: (r[0], -r[1])):
+        if vereint and a < vereint[-1][1]:
+            alt = vereint[-1]
+            if "Name" in (art, alt[2]):
+                alt[2] = "Name"
+            alt[1] = max(alt[1], e)
+        else:
+            vereint.append([a, e, art])
+    arten = {}
+    for dok in reversed(doks):  # das große Modell hat das letzte Wort
+        arten.update({tok.idx: tok.pos_ for tok in dok})
+    return vereint, lambda pos: arten.get(pos, "PROPN")
+
+
+# ---------------------------------------------------------------- Ersetzen
+def _naechste_nr(mapping, art="Name"):
+    nummern = [int(k[len(art) + 2:-1]) for k in mapping if re.fullmatch(rf"<{art}_\d+>", k)]
+    return max(nummern, default=0) + 1
+
+
+def _ersetzen(st, bestand=None):
+    """Alle Fundstellen in einem Schritt ersetzen. Bekannte Werte behalten ihren Platzhalter."""
+    mapping = dict(bestand or {})
+    wert_zu_ph = {}
+    for ph, wert in mapping.items():
+        wert_zu_ph.setdefault((ph[1:].rpartition("_")[0], wert), ph)
+    # Platzhalter, die schon im Text stehen, dürfen nicht neu vergeben werden
+    vergeben = dict.fromkeys(list(mapping) + PLATZHALTER.findall(st.text))
+    teile, pos = [], 0
+    for a, e, art in sorted(st.liste):
+        if art is None:
+            continue
+        wert = st.text[a:e]
+        ph = wert_zu_ph.get((art, wert))
+        if ph is None:
+            ph = f"<{art}_{_naechste_nr(vergeben, art)}>"
+            mapping[ph] = wert
+            vergeben[ph] = None
+            wert_zu_ph[(art, wert)] = ph
+        teile += [st.text[pos:a], ph]
+        pos = e
+    return "".join(teile) + st.text[pos:], mapping
+
+
+def _pre_pass(text):
+    """Nur die festen Regeln, ohne Sprachmodell."""
+    st = Stellen(text)
+    _regeln(st)
+    return _ersetzen(st)
+
+
+def anonymize(text, language="de", bestand=None):
+    """Text anonymisieren. Gibt (anonymer Text, Zuordnung) zurück.
+
+    bestand: Zuordnung aus früheren Texten. Sie bleibt gültig und wird erweitert,
+    damit sich auch Antworten zu älteren Texten richtig zurückübersetzen lassen.
+    """
+    text = text.replace("\r\n", "\n")
+    st = Stellen(text)
+    if text.strip():
+        _regeln(st)
+        treffer, wortart = _modell_treffer(text, language)
+        namen = [(a, e) for a, e, art in treffer if art == "Name"]
+        _anreden(st, wortart)
+        for m in GRUSSANREDE.finditer(text):
+            if wortart(m.start("wert")) == "PROPN":
+                _namen_in(st, *m.span("wert"))
+        _formular(st, lambda a, e: any(x < e and a < y for x, y in namen))
+        for a, e, art in treffer:
+            if art == "Name":
+                _namen_in(st, a, e)
+        _bekannte_vornamen(st, wortart)
+        for a, e, art in treffer:
+            if art != "Name":
+                for x, y in list(st.frei(a, e)):
+                    if art != "Adresse" or " " in text[x:y].strip() or wortart(x) != "NOUN":
+                        _sonstiges(st, x, y, art)
+        alte_namen = [w for ph, w in (bestand or {}).items() if ph.startswith("<Name_")]
+        _namensteile(st, alte_namen)
+        for ph, wert in (bestand or {}).items():  # von Hand ergänzte Begriffe weiter ersetzen
+            if ph.startswith("<Zusatz_"):
+                for m in re.finditer(r"(?<!\w)" + re.escape(wert) + r"(?!\w)", st.maskiert()):
+                    st.setzen(m.start(), m.end(), "Zusatz")
+    return _ersetzen(st, bestand)
+
+
+def _sonstiges(st, a, e, art):
+    """Fund der Bibliothek, der kein Name ist: Ränder säubern, Allerweltswörter stehen lassen."""
+    stueck = st.text[a:e]
+    while (m := re.match(r"\W+|(\S+)(?:\s+|$)", stueck)) and (m.group(1) is None or _ist_stopp(m.group(1))):
+        a += m.end()
+        stueck = st.text[a:e]
+        if not stueck:
+            return
+    while (m := re.search(r"\s+(\S+)$|[^\w)]+$", stueck)) and (m.group(1) is None or _ist_stopp(m.group(1))):
+        e -= len(m.group(0))
+        stueck = st.text[a:e]
+    if art == "Adresse" and not any(c.isalpha() for c in stueck):
+        return
+    if len(stueck) >= 2:
+        st.setzen(a, e, art)
+
+
+# ---------------------------------------------------------------- Zurückübersetzen
+def _tolerant(mapping):
+    """Findet Platzhalter auch, wenn die KI sie leicht verändert hat:
+    <name_1>, < Name_1 >, \\<Name\\_1\\>, &lt;Name_1&gt;, [Name_1], Name_1"""
+    arten = sorted({k[1:].rpartition("_")[0] for k in mapping} | set(ARTEN), key=len, reverse=True)
+    art = "(" + "|".join(re.escape(a).replace("_", r"[\\ ]?_") for a in arten) + ")"
+    kern = art + r"[\\ ]{0,2}_?[ ]?(\d+)"
+    return re.compile(r"(?:\\?<|&lt;|\[)[ ]?" + kern + r"[ ]?(?:\\?>|&gt;|\])|(?<![\w<\[])" + art + r"\\?_(\d+)(?!\w)", re.I)
+
+
+def _schluessel(m, mapping):
+    art = (m.group(1) or m.group(3)).replace("\\", "").replace(" ", "")
+    nr = m.group(2) or m.group(4)
+    genau = f"<{art}_{int(nr)}>"
+    if genau in mapping:
+        return genau
+    return next((k for k in mapping if k.lower() == genau.lower()), None)
 
 
 def deanonymize(text, mapping):
-    for ph in sorted(mapping, key=len, reverse=True):
-        text = text.replace(ph, mapping[ph])
-    return text
+    def sub(m):
+        k = _schluessel(m, mapping)
+        return mapping[k] if k else m.group(0)
+    return _tolerant(mapping).sub(sub, text)
+
+
+def unbekannte_platzhalter(text, mapping):
+    """Platzhalter in einer KI-Antwort, zu denen es keinen echten Wert gibt."""
+    return sorted({m.group(0) for m in _tolerant(mapping).finditer(text) if _schluessel(m, mapping) is None})
+
+
+def ergaenzen(text, wert, mapping, art="Zusatz"):
+    """Einen übersehenen Begriff von Hand ersetzen: überall im (schon anonymen) Text."""
+    wert = wert.strip()
+    if not wert or PLATZHALTER.search(wert):
+        raise ValueError("Bitte ein Wort markieren, das noch im Klartext steht.")
+    mapping = dict(mapping)
+    ph = next((k for k, v in mapping.items() if v == wert), None)
+    if ph is None:
+        ph = f"<{art}_{_naechste_nr(mapping, art)}>"
+        mapping[ph] = wert
+    links = r"(?<!\w)" if wert[0].isalnum() else ""
+    rechts = r"(?!\w)" if wert[-1].isalnum() else ""
+    stuecke = re.split("(" + PLATZHALTER.pattern + ")", text)
+    rx = re.compile(links + re.escape(wert) + rechts)
+    return "".join(s if i % 2 else rx.sub(lambda m: ph, s) for i, s in enumerate(stuecke)), mapping
 
 
 def main():
@@ -214,17 +586,22 @@ def main():
         text = sys.stdin.read()
     else:
         from files import extract_text
-        text = extract_text(a.file, open(a.file, "rb").read())
+        with open(a.file, "rb") as f:
+            text = extract_text(a.file, f.read())
     if a.mode == "anonymize":
         out, mapping = anonymize(text)
-        json.dump(mapping, open(a.mapping, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        with open(a.mapping, "w", encoding="utf-8") as f:
+            json.dump(mapping, f, ensure_ascii=False, indent=2)
         print(out)
         print("\n--- Kontrolle: ersetzt wurde ---", file=sys.stderr)
         for k, v in mapping.items():
             print(f"{k:16} <- {v}", file=sys.stderr)
     else:
-        mapping = json.load(open(a.mapping, encoding="utf-8"))
+        with open(a.mapping, encoding="utf-8") as f:
+            mapping = json.load(f)
         print(deanonymize(text, mapping))
+        for ph in unbekannte_platzhalter(text, mapping):
+            print(f"Achtung: {ph} ist nicht in der Zuordnung.", file=sys.stderr)
 
 
 if __name__ == "__main__":

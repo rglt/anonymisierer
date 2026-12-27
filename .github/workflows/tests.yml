@@ -12,6 +12,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
-      - run: python -m spacy download de_core_news_sm
-      - run: python -m spacy download de_core_news_lg
+      - name: Sprachmodelle (mit Wiederholung, der Server hat manchmal Aussetzer)
+        run: |
+          for m in sm lg; do
+            for i in 1 2 3 4; do python -m spacy download de_core_news_$m && break; sleep $((20 * i)); done
+            python -c "import de_core_news_$m"
+          done
       - run: pytest -v

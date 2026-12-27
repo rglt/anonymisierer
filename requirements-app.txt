@@ -1,0 +1,3 @@
+-r requirements.txt
+pywebview==6.2.1  # feste Version: app.py greift in deren Fensterklasse ein
+pyinstaller>=6.11,<7
