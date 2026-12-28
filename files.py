@@ -25,56 +25,9 @@ def _pdf(data):
     return text
 
 
-def _bloecke(container):
-    """Absätze und Tabellen eines Word-Bereichs in der Reihenfolge des Dokuments."""
-    from docx.table import Table
-    for block in container.iter_inner_content():
-        if isinstance(block, Table):
-            for zeile in block.rows:
-                zellen, gesehen = [], set()
-                for zelle in zeile.cells:
-                    if id(zelle._tc) in gesehen:  # verbundene Zellen nur einmal
-                        continue
-                    gesehen.add(id(zelle._tc))
-                    zellen.append(" ".join(t for t in _bloecke(zelle) if t.strip()))
-                yield " | ".join(zellen)
-        else:
-            yield block.text
-            yield from _textfelder(block._p)
-
-
-def _textfelder(p):
-    w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-    ersatz = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
-    for feld in p.iter(w + "txbxContent"):
-        if any(True for _ in feld.iterancestors(ersatz)):  # Word speichert Textfelder doppelt
-            continue
-        for absatz in feld.iter(w + "p"):
-            yield "".join(t.text or "" for t in absatz.iter(w + "t"))
-
-
-def _fussnoten(dokument):
-    w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-    from lxml import etree
-    for rel in dokument.part.rels.values():
-        if rel.reltype.endswith(("/footnotes", "/endnotes")):
-            wurzel = etree.fromstring(rel.target_part.blob, etree.XMLParser(resolve_entities=False, no_network=True))
-            for p in wurzel.iter(w + "p"):
-                text = "".join(t.text or "" for t in p.iter(w + "t"))
-                if text.strip():
-                    yield text
-
-
 def _docx(data):
-    import docx
-    d = docx.Document(io.BytesIO(data))
-    kopf, fuss = [], []
-    for s in d.sections:
-        for ziel, teile in ((kopf, (s.first_page_header, s.header)), (fuss, (s.first_page_footer, s.footer))):
-            for teil in teile:
-                if not teil.is_linked_to_previous:
-                    ziel += [t for t in _bloecke(teil) if t.strip() and t not in ziel]
-    return "\n".join(kopf + list(_bloecke(d)) + list(_fussnoten(d)) + fuss).strip()
+    from word import WordDatei
+    return WordDatei(data).text.strip()
 
 
 def _eml(data):

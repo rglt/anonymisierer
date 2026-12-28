@@ -16,9 +16,16 @@ So geht es:
 
 Ersetzt werden Namen, Adressen, Telefonnummern, E-Mail-Adressen, Datumsangaben, Bankdaten, Kennzeichen und Nummern wie Steuer-ID oder Versichertennummer. Übersehene Wörter markierst du und ersetzt sie mit einem Klick. Was zu viel ersetzt wurde, lässt du einfach stehen.
 
-Deine Daten bleiben bei dir: Die App arbeitet ohne Internetverbindung, ohne Konto, ohne Werbung und ohne Nutzungsstatistik. Texte und Zuordnungen liegen nur im Arbeitsspeicher und verschwinden beim Schließen.
+Kostenlos: Texte bis 2.500 Zeichen, so oft du willst, mit voller Erkennung.
 
-Bitte beachten: Die Erkennung ist für deutsche Texte gemacht und übersieht manchmal etwas. Prüfe jeden Text, bevor du ihn weitergibst. Texte mit Platzhaltern sind rechtlich meist pseudonymisiert und nicht vollständig anonym. Gescannte PDFs ohne Textebene kann die App nicht lesen.
+Anonymisierer Pro (einmaliger Kauf in der App für 29 €, kein Abo):
+- Beliebig lange Texte
+- Word rein, Word raus: Die App ersetzt die Angaben direkt in der Word-Datei. Schriften, Tabellen, Kopfzeilen und Bilder bleiben, auch Fußnoten, Kommentare und Dateieigenschaften werden bearbeitet.
+Das Zurückübersetzen ist immer kostenlos und unbegrenzt, auch für Word-Dateien.
+
+Deine Daten bleiben bei dir: Die App verarbeitet alles auf deinem Rechner, ohne Konto, ohne Werbung und ohne Nutzungsstatistik. Texte und Zuordnungen liegen nur im Arbeitsspeicher und verschwinden beim Schließen. Word-Dateien speichert die App nur dort, wo du es auswählst. Nur für den Kauf von Pro verbindet sich Windows mit dem Microsoft Store.
+
+Bitte beachten: Die Erkennung ist für deutsche Texte gemacht und übersieht manchmal etwas. Prüfe jeden Text, bevor du ihn weitergibst. Texte mit Platzhaltern sind rechtlich meist pseudonymisiert und nicht vollständig anonym. Gescannte PDFs ohne Textebene und Text in Bildern kann die App nicht lesen.
 
 ## Funktionen (einzeln eintragen)
 
@@ -26,7 +33,21 @@ Bitte beachten: Die Erkennung ist für deutsche Texte gemacht und übersieht man
 - Liest PDF, Word, E-Mail und Textdateien
 - Mehrere Texte nacheinander, Antworten in beliebiger Reihenfolge
 - Kontrollliste mit allen ersetzten Angaben
-- Arbeitet vollständig ohne Internet
+- Verarbeitet Texte vollständig auf deinem Rechner
+- Pro: beliebig lange Texte
+- Pro: Word-Dateien mit gleichem Layout speichern
+
+## Add-on Pro (Add-Ons > anonymisierer_pro > Store-Eintrag)
+
+Titel: Anonymisierer Pro
+Beschreibung: Beliebig lange Texte anonymisieren und Word-Dateien mit gleichem Layout speichern. Einmaliger Kauf, kein Abo.
+
+## Neu in Version 1.1.0
+
+- Word rein, Word raus: Word-Dateien mit gleichem Layout speichern und zurückübersetzen (Speichern mit Platzhaltern in Pro)
+- Download rund fünfmal kleiner, deutlich weniger Arbeitsspeicher
+- Lange Texte mehr als doppelt so schnell
+- Kostenlos sind jetzt 2.500 Zeichen pro Text, Pro hebt die Grenze auf
 
 ## Suchbegriffe
 
@@ -43,8 +64,8 @@ info@sensiqlabs.de
 
 ## Begründung für runFullTrust (auf Englisch, höchstens 500 Zeichen)
 
-Packaged Win32 desktop app (Python, Windows.FullTrustApplication entry point). Such apps cannot run without runFullTrust. It loads native language-model libraries in its own desktop process and shows its UI in a WebView2 window. It replaces personal details in German texts with placeholders, locally in memory. It reads only pasted text and files the user selects. No admin rights, no services or drivers, no system changes, no background activity, no network connections.
+Packaged Win32 desktop app (Python, Windows.FullTrustApplication entry point). Such apps cannot run without runFullTrust. It loads native language-model libraries in its own desktop process and shows its UI in a WebView2 window. It replaces personal details in German texts with placeholders, locally in memory. It reads and saves only files the user selects. No admin rights, services, drivers, system changes or background activity. Purchases use Windows.Services.Store only.
 
 ## Hinweise für die Prüfer (auf Englisch einfügen)
 
-No account or internet connection is required. How to test: 1. Start the app and wait a few seconds until the note "Sprachmodelle werden geladen" (loading language models) disappears. 2. Paste this text into the first text field: "Sehr geehrte Frau Keller, Ihr Sohn Finn Berger wohnt in der Lindenstraße 14, 72070 Tübingen." 3. Click "Anonymisieren". The field on the right shows the text with placeholders such as <Name_1>. 4. Copy that text into the field "Antwort deiner KI" and click "Zurückübersetzen". The original names appear again. The app processes text locally only; nothing is stored on disk or transmitted. All names above are fictitious.
+No account or internet connection is required. How to test: 1. Start the app and wait a few seconds until the note "Sprachmodelle werden geladen" (loading language models) disappears. 2. Paste this text into the first text field: "Sehr geehrte Frau Keller, Ihr Sohn Finn Berger wohnt in der Lindenstraße 14, 72070 Tübingen." 3. Click "Anonymisieren". The field on the right shows the text with placeholders such as <Name_1>. 4. Copy that text into the field "Antwort deiner KI" and click "Zurückübersetzen". The original names appear again. 5. Free version: texts over 2,500 characters are rejected and a dialog offers the add-on "anonymisierer_pro" (one-time purchase through the Microsoft Store). 6. With the add-on: load a .docx file, click "Anonymisieren", then "Als Word speichern". The app processes text locally only; texts are never transmitted, and files are saved only where the user chooses. All names above are fictitious.

@@ -12,7 +12,10 @@ import docx
 from docx.shared import Pt, Cm
 
 ROOT = Path(__file__).resolve().parent.parent
-DATEIEN = ["start.bat", "uninstall.bat", "anon.py", "files.py", "dienst.py", "gui.py", "vornamen.txt", "requirements.txt"]
+DATEIEN = ["start.bat", "uninstall.bat", "anon.py", "files.py", "word.py", "kompakt.py", "kauf.py", "dienst.py", "gui.py", "vornamen.txt", "requirements.txt"]
+
+# Mit beigelegtem kleinem Sprachmodell (Ordner modell/) lädt der erste Start nur Python und die Pakete
+DOWNLOAD = 100 if (ROOT / "modell" / "config.cfg").is_file() else 600
 
 ANLEITUNG = [
     ("h", "Anonymisierer – Kurzanleitung"),
@@ -25,7 +28,7 @@ ANLEITUNG = [
     ("n", "Im entpackten Ordner auf start.bat doppelklicken."),
     ("n", "Zeigt Windows „Der Computer wurde durch Windows geschützt“: auf „Weitere Informationen“ "
           "und dann „Trotzdem ausführen“ klicken."),
-    ("n", "Beim ersten Start richtet sich das Programm selbst ein (Internet nötig, etwa 600 MB, "
+    ("n", f"Beim ersten Start richtet sich das Programm selbst ein (Internet nötig, etwa {DOWNLOAD} MB, "
           "5 bis 10 Minuten). Das schwarze Fenster dabei nicht schließen. Adminrechte sind nicht nötig."),
     ("h2", "Benutzen"),
     ("n", "start.bat doppelklicken. Der Browser öffnet sich mit dem Anonymisierer."),
@@ -88,6 +91,10 @@ def main():
         for f in DATEIEN:
             z.write(ROOT / f, f"Anonymisierer/{f}")
         z.write(ROOT / "LICENSE", "Anonymisierer/LIZENZ.txt")
+        # Kleine Fassung des Sprachmodells beilegen, falls gebaut (werkzeuge/modell_verkleinern.py): spart den Download von 550 MB
+        for f in sorted((ROOT / "modell").rglob("*")):
+            if f.is_file():
+                z.write(f, "Anonymisierer/" + f.relative_to(ROOT).as_posix())
         z.writestr("Anonymisierer/Anleitung.docx", anleitung_docx())
     print(ziel)
 

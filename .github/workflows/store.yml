@@ -31,8 +31,19 @@ jobs:
             for ($i = 1; $i -le 4; $i++) { python -m spacy download "de_core_news_$m"; if (-not $LASTEXITCODE) { break }; Start-Sleep (20 * $i) }
             if ($LASTEXITCODE) { exit 1 }
           }
+      - name: Sprachmodell verkleinern (610 MB > 66 MB) und Lizenztexte sammeln
+        run: |
+          python -W ignore werkzeuge/modell_verkleinern.py
+          if ($LASTEXITCODE) { exit 1 }
+          python werkzeuge/lizenzen_sammeln.py
+          if ($LASTEXITCODE) { exit 1 }
       - name: App bauen
-        run: pyinstaller --noconfirm store/anonymisierer.spec
+        run: |
+          pyinstaller --noconfirm store/anonymisierer.spec
+          if ($LASTEXITCODE) { exit 1 }
+          'Größte Bestandteile (MB):'
+          Get-ChildItem dist/Anonymisierer/_internal | ForEach-Object { [pscustomobject]@{ MB = [Math]::Round((Get-ChildItem $_ -Recurse -File | Measure-Object Length -Sum).Sum / 1e6, 1); Name = $_.Name } } | Sort-Object MB -Descending | Select-Object -First 14 | Format-Table -AutoSize
+          'Gesamt: {0:N0} MB' -f ((Get-ChildItem dist/Anonymisierer -Recurse -File | Measure-Object Length -Sum).Sum / 1e6)
       - name: App prüfen (ohne Fenster)
         run: |
           New-Item -ItemType Directory -Force pruefung | Out-Null

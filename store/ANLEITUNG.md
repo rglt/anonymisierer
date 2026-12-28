@@ -3,7 +3,7 @@
 Der Bau läuft automatisch auf GitHub. Von Hand bleiben nur die Schritte, die ein Konto oder deine Angaben brauchen.
 
 **Stand 28.12.2026:** Version 1.0.0 ist unter SensIQLabs eingereicht (Store-ID 9P1PTZJN7W7V) und wird nach bestandener
-Prüfung automatisch veröffentlicht. Für spätere Versionen gelten die folgenden Schritte.
+Prüfung automatisch veröffentlicht. Version 1.1.0 (Pro, Word-Ausgabe, kleineres Paket) ist vorbereitet, siehe unten.
 
 ## 1. Paket bauen lassen
 
@@ -21,14 +21,28 @@ Im Partner Center **Start submission** wählen. Die Texte zum Kopieren stehen in
 |---|---|
 | Pricing and availability | Alle Märkte, Preis 0 (kostenlos) |
 | Properties | Kategorie „Productivity“. Frage nach persönlichen Daten: **Ja**. Datenschutzerklärung als Text |
-| Age ratings | Fragebogen ausfüllen: keine Gewalt, keine Käufe, kein Austausch mit anderen Nutzern |
+| Age ratings | Fragebogen ausfüllen: keine Gewalt, digitale Käufe ja (Pro), kein Austausch mit anderen Nutzern |
 | Packages | `Anonymisierer.msix` hochladen |
 | Store listings | Sprache Deutsch, Texte und Bilder aus `store/bilder` |
 | Submission options | Begründung für `runFullTrust` und Hinweise für die Prüfer einfügen |
 
 Dann **Submit for certification**. Der Hinweis, dass `runFullTrust` eine Freigabe braucht, ist bei Desktop-Programmen normal.
 
+## Pro-Version freischalten (ab 1.1.0)
+
+Die App fragt den Store nach einem Add-on mit der Produkt-ID `anonymisierer_pro`. Ohne dieses Add-on lässt sich Pro
+nicht kaufen, und die Grenze von 2.500 Zeichen hätte keinen Ausweg. Darum: erst das Add-on, dann Version 1.1.0.
+
+1. Partner Center > Kontoeinstellungen > **Auszahlung und Steuern**: Auszahlungskonto und Steuerprofil ausfüllen.
+2. Anonymisierer > **Add-Ons** > neues Add-on, Typ **Dauerhaft** (Durable), Produkt-ID `anonymisierer_pro`.
+3. Lebensdauer: für immer. Preis: 29,00 EUR. Märkte wie bei der App. Texte aus STORE-EINTRAG.md, Abschnitt „Add-on Pro“.
+4. Altersfragebogen der App neu ausfüllen: Es gibt jetzt **digitale Käufe**.
+5. Store-Beschreibung und Datenschutzerklärung durch die neuen Texte ersetzen.
+6. Paket 1.1.0 als **Paket-Flight** nur für dein eigenes Konto einreichen, aus dem Store installieren und einmal kaufen.
+   Einen Test-Kauf ohne Veröffentlichung bietet Microsoft nicht an. Mit einem Promo-Code für das Add-on kostet er nichts.
+7. Klappt der Kauf, auch nach einem Neustart ohne Internet, 1.1.0 für alle einreichen.
+
 ## Neue Version
 
-1. In `dienst.py` die Zeile `VERSION = "1.0.0"` erhöhen. Jede Einreichung braucht eine höhere Nummer.
+1. In `dienst.py` die Zeile `VERSION = "1.1.0"` erhöhen. Jede Einreichung braucht eine höhere Nummer.
 2. Schritt 1 wiederholen und im Partner Center **Update** wählen.
