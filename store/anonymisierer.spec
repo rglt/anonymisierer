@@ -4,7 +4,7 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH).parent
-datas, binaries, hiddenimports = [(str(ROOT / "vornamen.txt"), ".")], [], []
+datas, binaries, hiddenimports = [(str(ROOT / "vornamen.txt"), "."), (str(ROOT / "LICENSE"), ".")], [], []
 for paket in ("de_core_news_sm", "de_core_news_lg", "spacy", "thinc", "presidio_analyzer", "prompt_anonymizer",
               "spacy_legacy", "spacy_loggers", "srsly", "blis", "cymem", "preshed", "murmurhash", "confection"):
     d, b, h = collect_all(paket, filter_submodules=lambda n: ".tests" not in n, exclude_datas=["**/tests/**"])

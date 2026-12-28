@@ -87,6 +87,7 @@ def main():
     with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED) as z:
         for f in DATEIEN:
             z.write(ROOT / f, f"Anonymisierer/{f}")
+        z.write(ROOT / "LICENSE", "Anonymisierer/LIZENZ.txt")
         z.writestr("Anonymisierer/Anleitung.docx", anleitung_docx())
     print(ziel)
 

@@ -1,21 +1,27 @@
-MIT License
+Anonymisierer
+Copyright (c) 2026 SensIQLabs. Alle Rechte vorbehalten.
 
-Copyright (c) 2026 rglt
+1. Nutzung
+Du darfst die von SensIQLabs bereitgestellten Programmversionen unverändert
+installieren und privat oder beruflich nutzen. Für kostenpflichtige Funktionen
+brauchst du eine gekaufte Lizenz.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+2. Was eine Zustimmung braucht
+Ohne schriftliche Zustimmung von SensIQLabs darfst du das Programm und seinen
+Quellcode nicht weitergeben, veröffentlichen, verkaufen, verändern oder in
+andere Programme übernehmen, auch nicht in Teilen. Rechte, die dir das Gesetz
+zwingend gibt, bleiben davon unberührt.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+3. Ältere Versionen
+Versionen bis einschließlich 1.0.0 (Quellcode-Stand c2e570c vom 28.12.2026)
+wurden unter der MIT-Lizenz veröffentlicht. Für diese Versionen gilt sie weiter.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+4. Bibliotheken und Sprachmodelle anderer Anbieter
+Mitgelieferte oder nachgeladene Bibliotheken und Sprachmodelle stehen unter
+ihren eigenen Lizenzen. Diese gelten unverändert und gehen dieser Lizenz vor.
+
+5. Hinweis zur Erkennung
+Die Erkennung übersieht manchmal Namen oder andere Angaben. Prüfe jedes
+Ergebnis, bevor du es weitergibst.
+
+Kontakt: info@sensiqlabs.de
