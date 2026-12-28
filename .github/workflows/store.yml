@@ -5,7 +5,7 @@ name: Store-Paket
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["*.py", "vornamen.txt", "requirements*.txt", "store/**", "werkzeuge/msix_bauen.py", ".github/workflows/store.yml"]
+    paths: ["*.py", "vornamen.txt", "requirements*.txt", "store/**", "werkzeuge/**", "start.bat", ".github/workflows/store.yml"]
 permissions:
   contents: read
 jobs:
@@ -31,8 +31,19 @@ jobs:
             for ($i = 1; $i -le 4; $i++) { python -m spacy download "de_core_news_$m"; if (-not $LASTEXITCODE) { break }; Start-Sleep (20 * $i) }
             if ($LASTEXITCODE) { exit 1 }
           }
+      - name: Sprachmodell verkleinern (610 MB > 66 MB) und Lizenztexte sammeln
+        run: |
+          python -W ignore werkzeuge/modell_verkleinern.py
+          if ($LASTEXITCODE) { exit 1 }
+          python werkzeuge/lizenzen_sammeln.py
+          if ($LASTEXITCODE) { exit 1 }
       - name: App bauen
-        run: pyinstaller --noconfirm store/anonymisierer.spec
+        run: |
+          pyinstaller --noconfirm store/anonymisierer.spec
+          if ($LASTEXITCODE) { exit 1 }
+          'Größte Bestandteile (MB):'
+          Get-ChildItem dist/Anonymisierer/_internal | ForEach-Object { [pscustomobject]@{ MB = [Math]::Round((Get-ChildItem $_ -Recurse -File | Measure-Object Length -Sum).Sum / 1e6, 1); Name = $_.Name } } | Sort-Object MB -Descending | Select-Object -First 14 | Format-Table -AutoSize
+          'Gesamt: {0:N0} MB' -f ((Get-ChildItem dist/Anonymisierer -Recurse -File | Measure-Object Length -Sum).Sum / 1e6)
       - name: App prüfen (ohne Fenster)
         run: |
           New-Item -ItemType Directory -Force pruefung | Out-Null
@@ -123,6 +134,37 @@ jobs:
           python werkzeuge/msix_bauen.py
           if ($LASTEXITCODE) { exit 1 }
           'fertig=ja' >> $env:GITHUB_OUTPUT
+      - name: Paket für Kollegen bauen und start.bat wie beim ersten Start ausführen
+        timeout-minutes: 20
+        run: |
+          pip install -q python-docx
+          python werkzeuge/paket_bauen.py
+          if ($LASTEXITCODE) { exit 1 }
+          Expand-Archive dist/Anonymisierer.zip "$env:RUNNER_TEMP\Mein Ordner" -Force  # Leerzeichen im Pfad wie bei "Eigene Dateien"
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\lokal"; New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+          $log = "$PWD\pruefung\start.txt"
+          Push-Location "$env:RUNNER_TEMP\Mein Ordner\Anonymisierer"
+          $p = Start-Process cmd -ArgumentList '/c', 'start.bat --innen' -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
+          Pop-Location
+          $seite = $null
+          for ($i = 0; $i -lt 200 -and -not $seite; $i++) { Start-Sleep 4; if ($p.HasExited) { break }; try { $seite = (Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing -TimeoutSec 3).Content } catch {} }
+          Get-Content $log -Encoding utf8
+          Get-Content "$log.err" -Encoding utf8 | Select-Object -Last 20
+          if (-not $seite) { Write-Error 'start.bat hat das Programm nicht gestartet'; exit 1 }
+          'Größe der Einrichtung: {0:N0} MB' -f ((Get-ChildItem $env:LOCALAPPDATA -Recurse -File | Measure-Object Length -Sum).Sum / 1e6)
+          $k = [regex]::Match($seite, 'SCHLUESSEL="([^"]+)"').Groups[1].Value
+          $body = @{ text = 'Sehr geehrte Frau Keller, Ihr Sohn Finn Berger wohnt in der Lindenstraße 14, 72070 Tübingen.' } | ConvertTo-Json
+          $a = Invoke-RestMethod http://127.0.0.1:8765/anonymize -Method Post -ContentType 'application/json; charset=utf-8' -Headers @{ 'X-Anonymisierer' = $k } -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 180
+          $a.text
+          taskkill /T /F /PID $p.Id | Out-Null
+          if ($a.text -notmatch '<Name_' -or $a.text -match 'Keller|Finn|Berger|Lindenstra|72070') { Write-Error 'Die Erkennung stimmt nicht'; exit 1 }
+          exit 0
+      - name: Paket für Kollegen ablegen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anonymisierer-Kollegen
+          path: dist/Anonymisierer.zip
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

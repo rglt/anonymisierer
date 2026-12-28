@@ -36,6 +36,9 @@ in Anreden, Listen, Tabellen und Grußformeln, dazu eine Vornamenliste (`vorname
 |---|---|
 | `anon.py` | Erkennung, Ersetzen, Zurückübersetzen; auch als Terminal-Befehl |
 | `files.py` | Text aus PDF, Word, E-Mail und Textdateien |
+| `word.py` | Word rein, Word raus: Text in der .docx austauschen, Layout behalten, versteckte Angaben entfernen |
+| `kompakt.py` | Verkleinerte Fassung des großen Sprachmodells (66 statt 610 MB) |
+| `kauf.py` | Pro-Version: Grenze (`GRENZE`) und Kauf über den Microsoft Store |
 | `dienst.py` | Programmlogik und Zuordnung im Arbeitsspeicher, **Versionsnummer** |
 | `gui.py` | Oberfläche und Browser-Version (`start.bat`) |
 | `app.py` | Version mit eigenem Fenster für den Microsoft Store |
@@ -75,10 +78,20 @@ Das Fenster öffnet keinen Netzwerk-Port, und die Anzeige-Komponente WebView2 st
 Der Ablauf `.github/workflows/store.yml` baut das Paket, installiert es auf einem Windows-Rechner bei GitHub, klickt
 es einmal durch und prüft auf Netzwerkverbindungen. Einreichen: siehe [store/ANLEITUNG.md](store/ANLEITUNG.md).
 
+## Kostenlos und Pro (nur Store-App)
+Kostenlos sind 2.500 Zeichen pro Text. Pro (einmalig oder als Monatsabo) hebt die Grenze auf und speichert Word-Dateien mit gleichem
+Layout. Erkennung und Zurückübersetzen sind gleich. Die Browser-Version hat keine Grenze und keine Word-Ausgabe.
+
+## Kleines Sprachmodell
+  venv/bin/python werkzeuge/modell_verkleinern.py   -> Ordner modell/ (nicht im Repository)
+Die Worttabelle von de_core_news_lg (600 MB) wird umgerechnet und mit 8 Bit gespeichert (53 MB). Liegt `modell/` vor,
+wird es statt de_core_news_lg benutzt. Gemessen auf GermEval 2014 (5.099 Sätze, kompletter Ablauf): 140 statt 139 von
+2.473 Namenswörtern bleiben stehen. Arbeitsspeicher: rund 0,6 statt 2,1 GB.
+
 ## PDF und Word
 In der Oberfläche oben links "Datei wählen" (.pdf, .docx, .eml, .txt); der Text erscheint im Feld, dann anonymisieren.
 Auch per Terminal: `python anon.py anonymize brief.docx -m mapping.json`.
-(pypdf und python-docx sind in requirements.txt enthalten.) Ausgabe ist reiner Text (Layout/Formatierung geht verloren).
+Im Terminal und in der Browser-Version ist die Ausgabe reiner Text, die Store-App gibt auch Word mit Layout aus.
 Gescannte PDFs ohne Text werden noch nicht gelesen (Texterkennung fehlt).
 
 ## Entwicklung und Tests

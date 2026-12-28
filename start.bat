@@ -51,6 +51,8 @@ rem Beide Sprachmodelle: jedes erkennt Namen, die das andere uebersieht
 echo [4/4] Kleines Sprachmodell wird geladen ...
 "%VENV%\Scripts\python" -m spacy download de_core_news_sm || goto fehler
 :modell_gross
+rem Liegt die kleine Fassung des grossen Modells bei, entfaellt der Download von 550 MB
+if exist "modell\config.cfg" goto starten
 "%VENV%\Scripts\python" -c "import de_core_news_lg" >nul 2>nul && goto starten
 echo [4/4] Grosses Sprachmodell wird geladen, einmalig ca. 550 MB ...
 "%VENV%\Scripts\python" -m spacy download de_core_news_lg || goto fehler

@@ -379,9 +379,49 @@ def _namensteile(st, bekannte=()):
         neu.append((a, e, art))
     st.liste = neu
     teile = {t for t in teile if not (t.endswith("s") and t[:-1] in teile)}
-    for teil in sorted(teile, key=lambda t: (-len(t), t)):
-        for m in re.finditer(r"(?<!\w)" + re.escape(teil) + r"(?=s?(?!\w))", st.maskiert()):
-            st.setzen(m.start(), m.end(), "Name")
+    for a, e in _vorkommen(st.maskiert(), teile, genitiv=True):
+        st.setzen(a, e, "Name")
+
+
+def _vorkommen(text, begriffe, genitiv=False):
+    """Alle Stellen, an denen einer der Begriffe als ganzes Wort steht, längste zuerst.
+
+    Ein Durchgang über den Text, damit auch lange Texte mit vielen Namen schnell bleiben.
+    """
+    nach_anfang, rest = {}, []
+    for b in begriffe:
+        m = re.match(r"\w+", b)
+        if m:
+            nach_anfang.setdefault(m.group(0), []).append(b)
+        else:
+            rest.append(b)
+    funde = []
+    for m in re.finditer(r"\w+", text):
+        wort, a = m.group(0), m.start()
+        kandidaten = nach_anfang.get(wort, ())
+        if genitiv:  # "Lenas" enthält "Lena"; "Müller2" ist oft "Müller" mit Fußnotenzeichen
+            ohne = wort.rstrip("0123456789")
+            for kurz in {ohne, ohne[:-1] if ohne.endswith("s") else ohne} - {wort, ""}:
+                kandidaten = [*kandidaten, *(b for b in nach_anfang.get(kurz, ()) if b == kurz)]
+        for b in kandidaten:
+            e = a + len(b)
+            if text.startswith(b, a) and _wortende(text, e, genitiv):
+                funde.append((a, e))
+    for b in rest:  # beginnt mit einem Satzzeichen, z. B. von Hand markiert
+        funde += [(m.start(), m.end()) for m in re.finditer(re.escape(b), text) if _wortende(text, m.end(), genitiv) or not b[-1].isalnum()]
+    return sorted(funde, key=lambda f: (f[0] - f[1], text[f[0]:f[1]], f[0]))
+
+
+def _wortende(text, e, genitiv):
+    if genitiv and text[e:e + 1] == "s" and not _wortzeichen(text, e + 1, True):
+        return True
+    return not _wortzeichen(text, e, genitiv)
+
+
+def _wortzeichen(text, i, ziffer_trennt=False):
+    if i >= len(text) or (ziffer_trennt and text[i].isdigit() and not text[i - 1].isdigit()):
+        return False
+    return text[i].isalnum() or text[i] == "_"
 
 
 # ---------------------------------------------------------------- Sprachmodelle
@@ -394,10 +434,14 @@ def _offline():
 
 
 def _modelle():
-    """Installierte deutsche Sprachmodelle; ist beides da, laufen beide,
+    """Vorhandene deutsche Sprachmodelle; ist beides da, laufen beide,
     weil jedes Namen findet, die das andere übersieht."""
+    import kompakt
     import spacy
-    return [g for g in ("lg", "sm") if spacy.util.is_package(f"de_core_news_{g}")] or ["sm"]
+    da = {"klein": kompakt.vorhanden(), **{g: spacy.util.is_package(f"de_core_news_{g}") for g in ("lg", "sm")}}
+    if da["klein"]:  # verkleinerte Fassung des großen Modells (App-Version), ersetzt "lg"
+        da["lg"] = False
+    return [g for g, ok in da.items() if ok] or ["sm"]
 
 
 @functools.lru_cache(maxsize=None)
@@ -405,9 +449,55 @@ def _analysator(groesse, language="de"):
     """Lädt ein Sprachmodell einmal und behält es im Arbeitsspeicher."""
     from prompt_anonymizer import PromptAnonymizer
     _offline()
-    pa = PromptAnonymizer(languages=[language], allow_list=ALLOW, model_size=groesse, entities=list(_AUS_BIBLIOTHEK))
+    optionen = dict(languages=[language], allow_list=ALLOW, entities=list(_AUS_BIBLIOTHEK))
+    if groesse == "klein":
+        import kompakt
+
+        class Klein(PromptAnonymizer):
+            def _model_name(self, language):
+                return str(kompakt.ORDNER)
+
+            def _ensure_models(self):
+                pass
+
+        pa = Klein(**optionen)
+    else:
+        pa = PromptAnonymizer(model_size=groesse, **optionen)
     pa.anonymize("Probe", language=language)  # Modell jetzt laden, nicht erst beim ersten Text
+    pa.analyzer.nlp_engine.nlp[language] = _Merker(pa.analyzer.nlp_engine.nlp[language])
     return pa
+
+
+class _Merker:
+    """Merkt sich das letzte Ergebnis, damit ein Modell denselben Text nicht zweimal liest."""
+
+    def __init__(self, nlp):
+        self._nlp, self._text, self._dok = nlp, None, None
+
+    def __call__(self, text, *a, **k):
+        if text != self._text:
+            self._dok, self._text = self._nlp(text, *a, **k), text
+        return self._dok
+
+    def vergessen(self):
+        self._text = self._dok = None
+
+    def __getattr__(self, name):
+        return getattr(self._nlp, name)
+
+
+ABSCHNITT = 60_000  # Zeichen, die ein Modell auf einmal liest (hält den Arbeitsspeicher klein)
+
+
+def _abschnitte(text):
+    """Langen Text an Zeilenenden (zur Not an Leerzeichen) teilen: (Anfang, Stück)."""
+    a = 0
+    while a < len(text):
+        e = min(a + ABSCHNITT, len(text))
+        if e < len(text):
+            e = max(text.rfind("\n", a + ABSCHNITT // 2, e), text.rfind(" ", a + ABSCHNITT - 500, e) if "\n" not in text[a + ABSCHNITT // 2:e] else -1) + 1 or e
+        yield a, text[a:e]
+        a = e
 
 
 def vorladen():
@@ -417,13 +507,18 @@ def vorladen():
 
 def _modell_treffer(text, language):
     """Fundstellen beider Modelle; überlappende werden vereinigt (lieber zu viel als zu wenig)."""
-    roh, doks = [], []
-    for groesse in _modelle():
+    roh, arten = [], {}
+    for groesse in reversed(_modelle()):  # das große Modell zuletzt: es hat bei den Wortarten das letzte Wort
         pa = _analysator(groesse, language)
-        for s in pa.anonymize(text, language=language).entities:
-            if s.entity_type in _AUS_BIBLIOTHEK:
-                roh.append([s.start, s.end, _AUS_BIBLIOTHEK[s.entity_type]])
-        doks.append(pa.analyzer.nlp_engine.nlp[language](text))
+        nlp = pa.analyzer.nlp_engine.nlp[language]
+        for ab, stueck in _abschnitte(text):
+            if not stueck.strip():
+                continue
+            for s in pa.anonymize(stueck, language=language).entities:
+                if s.entity_type in _AUS_BIBLIOTHEK:
+                    roh.append([ab + s.start, ab + s.end, _AUS_BIBLIOTHEK[s.entity_type]])
+            arten.update({ab + tok.idx: tok.pos_ for tok in nlp(stueck)})
+        nlp.vergessen()  # keine Textreste im Speicher behalten
     vereint = []
     for a, e, art in sorted(roh, key=lambda r: (r[0], -r[1])):
         if vereint and a < vereint[-1][1]:
@@ -433,9 +528,6 @@ def _modell_treffer(text, language):
             alt[1] = max(alt[1], e)
         else:
             vereint.append([a, e, art])
-    arten = {}
-    for dok in reversed(doks):  # das große Modell hat das letzte Wort
-        arten.update({tok.idx: tok.pos_ for tok in dok})
     return vereint, lambda pos: arten.get(pos, "PROPN")
 
 
@@ -445,28 +537,43 @@ def _naechste_nr(mapping, art="Name"):
     return max(nummern, default=0) + 1
 
 
-def _ersetzen(st, bestand=None):
-    """Alle Fundstellen in einem Schritt ersetzen. Bekannte Werte behalten ihren Platzhalter."""
+def _zuordnen(st, bestand=None):
+    """Jeder Fundstelle ihren Platzhalter geben. Bekannte Werte behalten ihren.
+    Gibt ([(Anfang, Ende, Platzhalter)], Zuordnung) zurück."""
     mapping = dict(bestand or {})
-    wert_zu_ph = {}
+    wert_zu_ph, zaehler = {}, {}
+    # Platzhalter, die schon im Text stehen, dürfen nicht neu vergeben werden
+    for ph in list(mapping) + PLATZHALTER.findall(st.text):
+        art, _, nr = ph[1:-1].rpartition("_")
+        zaehler[art] = max(zaehler.get(art, 0), int(nr))
     for ph, wert in mapping.items():
         wert_zu_ph.setdefault((ph[1:].rpartition("_")[0], wert), ph)
-    # Platzhalter, die schon im Text stehen, dürfen nicht neu vergeben werden
-    vergeben = dict.fromkeys(list(mapping) + PLATZHALTER.findall(st.text))
-    teile, pos = [], 0
-    for a, e, art in sorted(st.liste):
+    stellen = []
+    for a, e, art in sorted(st.liste, key=lambda s: s[0]):
         if art is None:
             continue
         wert = st.text[a:e]
         ph = wert_zu_ph.get((art, wert))
         if ph is None:
-            ph = f"<{art}_{_naechste_nr(vergeben, art)}>"
+            zaehler[art] = zaehler.get(art, 0) + 1
+            ph = wert_zu_ph[(art, wert)] = f"<{art}_{zaehler[art]}>"
             mapping[ph] = wert
-            vergeben[ph] = None
-            wert_zu_ph[(art, wert)] = ph
-        teile += [st.text[pos:a], ph]
+        stellen.append((a, e, ph))
+    return stellen, mapping
+
+
+def einsetzen(text, stellen):
+    """Stellen (Anfang, Ende, neuer Text) in einem Schritt austauschen."""
+    teile, pos = [], 0
+    for a, e, neu in stellen:
+        teile += [text[pos:a], neu]
         pos = e
-    return "".join(teile) + st.text[pos:], mapping
+    return "".join(teile) + text[pos:]
+
+
+def _ersetzen(st, bestand=None):
+    stellen, mapping = _zuordnen(st, bestand)
+    return einsetzen(st.text, stellen), mapping
 
 
 def _pre_pass(text):
@@ -483,6 +590,15 @@ def anonymize(text, language="de", bestand=None):
     damit sich auch Antworten zu älteren Texten richtig zurückübersetzen lassen.
     """
     text = text.replace("\r\n", "\n")
+    stellen, mapping = finden(text, language, bestand)
+    return einsetzen(text, stellen), mapping
+
+
+def finden(text, language="de", bestand=None, trenner=()):
+    """Wie anonymize, gibt aber die Fundstellen zurück: ([(Anfang, Ende, Platzhalter)], Zuordnung).
+
+    trenner: Positionen, über die keine Fundstelle reichen darf (Word: Tabulatoren, Zellgrenzen).
+    """
     st = Stellen(text)
     if text.strip():
         _regeln(st)
@@ -502,13 +618,49 @@ def anonymize(text, language="de", bestand=None):
                 for x, y in list(st.frei(a, e)):
                     if art != "Adresse" or " " in text[x:y].strip() or wortart(x) != "NOUN":
                         _sonstiges(st, x, y, art)
-        alte_namen = [w for ph, w in (bestand or {}).items() if ph.startswith("<Name_")]
-        _namensteile(st, alte_namen)
-        for ph, wert in (bestand or {}).items():  # von Hand ergänzte Begriffe weiter ersetzen
-            if ph.startswith("<Zusatz_"):
-                for m in re.finditer(r"(?<!\w)" + re.escape(wert) + r"(?!\w)", st.maskiert()):
-                    st.setzen(m.start(), m.end(), "Zusatz")
-    return _ersetzen(st, bestand)
+        _namensteile(st, [w for ph, w in (bestand or {}).items() if ph.startswith("<Name_")])
+        _zusatz(st, bestand)
+    if trenner:
+        _teilen(st, trenner)
+    return _zuordnen(st, bestand)
+
+
+def finden_bekannte(text, bestand):
+    """Technische Zeichenketten (Linkziele, Feldbefehle): nur Mail, Telefon und schon bekannte Werte."""
+    st = Stellen(text)
+    for m in PLATZHALTER.finditer(text):
+        st.setzen(m.start(), m.end(), None)
+    for m in MAIL.finditer(st.maskiert()):
+        st.setzen(m.start(), m.end(), "Mail")
+    for m in TELEFON.finditer(st.maskiert()):
+        if _telefon_ok(m.group(0)):
+            st.setzen(m.start(), m.end(), "Telefon")
+    _zusatz(st, bestand)
+    arten = {w: ph[1:].rpartition("_")[0] for ph, w in reversed(list(bestand.items())) if len(w) >= 3}
+    for a, e in _vorkommen(st.maskiert(), arten, genitiv=True):
+        st.setzen(a, e, arten[text[a:e]])
+    return _zuordnen(st, bestand)
+
+
+def _zusatz(st, bestand):
+    """Von Hand ergänzte Begriffe weiter ersetzen."""
+    werte = {w for ph, w in (bestand or {}).items() if ph.startswith("<Zusatz_")}
+    for a, e in _vorkommen(st.maskiert(), werte) if werte else ():
+        st.setzen(a, e, "Zusatz")
+
+
+def _teilen(st, trenner):
+    trenner, liste = set(trenner), []
+    for a, e, art in st.liste:
+        von = a
+        for i in range(a, e + 1):
+            if i == e or i in trenner:
+                stueck = st.text[von:i]
+                von += len(stueck) - len(stueck.lstrip())
+                if stueck.strip():
+                    liste.append((von, von + len(stueck.strip()), art))
+                von = i + 1
+    st.liste = liste
 
 
 def _sonstiges(st, a, e, art):
@@ -547,11 +699,19 @@ def _schluessel(m, mapping):
     return next((k for k in mapping if k.lower() == genau.lower()), None)
 
 
-def deanonymize(text, mapping):
-    def sub(m):
+def finden_platzhalter(text, mapping):
+    """Fundstellen bekannter Platzhalter: [(Anfang, Ende, echter Wert)]"""
+    funde = []
+    for m in _tolerant(mapping).finditer(text):
         k = _schluessel(m, mapping)
-        return mapping[k] if k else m.group(0)
-    return _tolerant(mapping).sub(sub, text)
+        if k:  # "\\<Name\\_1>" kommt von der KI, in "C:\\<Name_1>" gehört der Schrägstrich zum Text
+            a = m.start() + (m.group(0).startswith("\\") and "\\" not in m.group(0)[1:])
+            funde.append((a, m.end(), mapping[k]))
+    return funde
+
+
+def deanonymize(text, mapping):
+    return einsetzen(text, finden_platzhalter(text, mapping))
 
 
 def unbekannte_platzhalter(text, mapping):

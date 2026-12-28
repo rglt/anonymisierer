@@ -1,3 +1,6 @@
 -r requirements.txt
 pywebview==6.2.1  # feste Version: app.py greift in deren Fensterklasse ein
 pyinstaller>=6.11,<7
+# Kauf über den Microsoft Store (Windows.Services.Store)
+winrt-runtime>=4.2,<5; sys_platform == "win32"
+winrt-Windows.Services.Store; sys_platform == "win32"

@@ -21,3 +21,8 @@ venv/
 
 # Weitergabe-Paket
 dist/
+
+# Kleine Fassung des Sprachmodells (baut werkzeuge/modell_verkleinern.py)
+modell/
+LIZENZEN-DRITTER.txt
+build/
