@@ -1,14 +1,26 @@
-"""Pro-Version: einmaliger Kauf über den Microsoft Store (nur in der Store-App).
+"""Pro-Version über den Microsoft Store (nur in der Store-App): einmaliger Kauf oder Monatsabo.
 
-Der Kauf läuft vollständig in Windows: Die App bittet Windows, das Kauffenster zu zeigen, und fragt danach,
-ob Pro gekauft ist. Zahlungsdaten sieht die App nie, und sie baut selbst keine Internetverbindung auf.
-Gespeichert wird nur eine kleine Datei „Pro ist gekauft“, damit Pro auch ohne Internet funktioniert.
+Beides läuft vollständig in Windows: Die App bittet Windows, das Kauffenster zu zeigen, und fragt danach,
+ob Pro freigeschaltet ist. Zahlungsdaten sieht die App nie, und sie baut selbst keine Internetverbindung auf.
+Gespeichert wird nur eine kleine Datei „Pro ist freigeschaltet“ (beim Abo mit Datum), damit Pro auch ohne
+Internet funktioniert.
 """
-import json, os, sys, threading
+import json, math, os, sys, threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ANGEBOT = "anonymisierer_pro"  # „Produkt-ID“ des Add-ons im Partner Center
+# „Produkt-ID“ der beiden Add-ons im Partner Center: dauerhaft (Durable) und Abonnement (1 Monat)
+ANGEBOTE = {"kauf": "anonymisierer_pro", "abo": "anonymisierer_pro_monat"}
 GRENZE = 2_500  # Zeichen pro Text in der kostenlosen Version
+KULANZ = timedelta(days=7)  # so lange gilt ein Abo nach dem gemerkten Ablauf weiter, wenn der Store nicht erreichbar ist
+KONTO = "https://account.microsoft.com/services"  # hier kündigt man Abos aus dem Store
+
+
+class Stand:
+    """Antwort des Stores. art: "kauf", "abo", "" (sicher nichts gekauft) oder None (keine klare Antwort)."""
+
+    def __init__(self, art=None, bis=None, preise=None, abo_laeuft=False):
+        self.art, self.bis, self.preise, self.abo_laeuft = art, bis, preise or {}, abo_laeuft
 
 
 class Pro:
@@ -17,21 +29,31 @@ class Pro:
     def __init__(self, laden, merkdatei):
         self._laden, self._datei = laden, Path(merkdatei)
         self._lock = threading.Lock()
-        self.preis = None
-        self.aktiv = self._gemerkt()
+        self.preise = {}  # {"kauf": ("29,00 €", 29.0), "abo": ("2,99 €", 2.99)}
+        self.abo_laeuft = False  # Abo aktiv, auch wenn zusätzlich einmalig gekauft wurde
+        self.art, self.bis = self._gemerkt()
+
+    @property
+    def aktiv(self):
+        return self.art == "kauf" or (self.art == "abo" and self.bis is not None and datetime.now(timezone.utc) < self.bis + KULANZ)
 
     def _gemerkt(self):
         try:
-            return json.loads(self._datei.read_text(encoding="utf-8")).get("pro") is True
-        except (OSError, ValueError, AttributeError):
-            return False
+            d = json.loads(self._datei.read_text(encoding="utf-8"))
+            if d["pro"] == "kauf":
+                return "kauf", None
+            if d["pro"] == "abo":
+                return "abo", datetime.fromisoformat(d["bis"]).astimezone(timezone.utc)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return "", None
 
-    def _merken(self, aktiv):
-        self.aktiv = aktiv
+    def _merken(self, art, bis=None):
+        self.art, self.bis = art, bis
         try:
-            if aktiv:
+            if art:
                 self._datei.parent.mkdir(parents=True, exist_ok=True)
-                self._datei.write_text('{"pro": true}', encoding="utf-8")
+                self._datei.write_text(json.dumps({"pro": art, **({"bis": bis.isoformat()} if bis else {})}), encoding="utf-8")
             else:
                 self._datei.unlink(missing_ok=True)
         except OSError:
@@ -40,24 +62,40 @@ class Pro:
     def pruefen(self):
         """Beim Store nachfragen. Ohne klare Antwort (z. B. offline) bleibt es beim gemerkten Stand."""
         with self._lock:
-            gekauft, preis = self._laden.stand()
-            self.preis = preis or self.preis
-            if gekauft is not None and gekauft != self.aktiv:
-                self._merken(gekauft)
+            s = self._laden.stand()
+            self.preise.update(s.preise)
+            if s.art is not None:
+                self.abo_laeuft = s.abo_laeuft
+                if (s.art, s.bis) != (self.art, self.bis):
+                    self._merken(s.art, s.bis)
         return self.aktiv
 
-    def kaufen(self):
+    def kaufen(self, art):
         """Kauffenster zeigen. Gibt eine Meldung für den Menschen zurück."""
-        if self.pruefen():
+        if art not in ANGEBOTE:
+            raise ValueError("Unbekanntes Angebot.")
+        if self.pruefen() and (self.art == "kauf" or art == "abo"):  # vom Abo zum einmaligen Kauf wechseln ist erlaubt
             return "Pro ist schon freigeschaltet."
-        ergebnis = self._laden.kaufen()
+        ergebnis = self._laden.kaufen(art)
         if ergebnis in ("gekauft", "schon gekauft"):
-            with self._lock:
-                self._merken(True)
+            hatte_abo = self.art == "abo"
+            self.pruefen()  # holt beim Abo das Ablaufdatum
+            if art == "kauf" and self.art != "kauf":
+                self._merken("kauf")
+            elif art == "abo" and not self.aktiv:  # der Store braucht nach dem Kauf manchmal einen Moment
+                self._merken("abo", datetime.now(timezone.utc) + timedelta(days=1))
+            if art == "kauf" and (hatte_abo or self.abo_laeuft):
+                self.abo_laeuft = True
+                return "Danke! Pro gehört dir jetzt dauerhaft. Dein Abo läuft weiter, bis du es im Microsoft-Konto kündigst."
             return "Danke! Pro ist freigeschaltet."
         return {"abgebrochen": "Der Kauf wurde abgebrochen. Es wurde nichts berechnet.",
-                "nicht verfügbar": "Pro ist im Microsoft Store gerade nicht verfügbar. Bitte später noch einmal versuchen.",
+                "nicht verfügbar": "Dieses Angebot ist im Microsoft Store gerade nicht verfügbar. Bitte später noch einmal versuchen.",
                 }.get(ergebnis, "Der Microsoft Store ist gerade nicht erreichbar. Bitte Internetverbindung und Anmeldung im Store prüfen.")
+
+    def guenstiger_ab(self):
+        """Ab welchem Monat der einmalige Kauf günstiger ist als das Abo (None ohne Preise)."""
+        kauf, abo = (self.preise.get(a, (None, None))[1] for a in ("kauf", "abo"))
+        return math.floor(kauf / abo) + 1 if kauf and abo else None
 
 
 class StoreLaden:
@@ -87,29 +125,53 @@ class StoreLaden:
             raise TimeoutError("Der Store antwortet nicht.")
         return vorgang.get_results()
 
-    def _produkt(self):
+    def _produkte(self):
+        """Beide Angebote aus dem Store. Auch Abos führt Windows unter der Art „Durable“."""
         antwort = self._warten(self._oeffnen().get_associated_store_products_async(["Durable"]), 20)
-        if antwort.extended_error.value if hasattr(antwort.extended_error, "value") else antwort.extended_error:
-            raise OSError(f"Store-Fehler {antwort.extended_error}")
-        return next((p for p in antwort.products.values() if p.in_app_offer_token == ANGEBOT), None)
+        fehler = getattr(antwort.extended_error, "value", antwort.extended_error)
+        if fehler:
+            raise OSError(f"Store-Fehler {fehler}")
+        nach_id = {p.in_app_offer_token: p for p in antwort.products.values()}
+        return {art: nach_id[kennung] for art, kennung in ANGEBOTE.items() if kennung in nach_id}
+
+    @staticmethod
+    def _preis(produkt, art):
+        p = produkt.price
+        text, zahl = p.formatted_price, p.unformatted_price
+        if art == "abo":
+            text, zahl = p.formatted_recurrence_price or text, p.unformatted_recurrence_price or zahl
+        try:
+            zahl = float(zahl.replace(",", "."))
+        except (ValueError, AttributeError):
+            zahl = None
+        return text, zahl
 
     def stand(self):
-        """(gekauft?, Preis). gekauft ist None, wenn der Store keine klare Antwort gibt."""
         try:
-            lizenz = self._warten(self._oeffnen().get_app_license_async(), 20)
-            if any(l.is_active and l.in_app_offer_token == ANGEBOT for l in lizenz.add_on_licenses.values()):
-                return True, None
-            produkt = self._produkt()
-            if produkt is None:
-                return None, None
-            return bool(produkt.is_in_user_collection), produkt.price.formatted_price
+            lizenzen = [l for l in self._warten(self._oeffnen().get_app_license_async(), 20).add_on_licenses.values() if l.is_active]
         except Exception as e:  # kein Store, offline, nicht angemeldet: nie die App stören
             self.fehler = f"{type(e).__name__}: {e}"
-            return None, None
-
-    def kaufen(self):
+            return Stand()
         try:
-            produkt = self._produkt()
+            produkte, self.fehler = self._produkte(), None
+        except Exception as e:
+            produkte, self.fehler = {}, f"{type(e).__name__}: {e}"
+
+        def lizenz(art):  # laut Microsoft über die Store-ID erkennen, die Produkt-ID steht nicht immer dabei
+            return next((l for l in lizenzen if l.in_app_offer_token == ANGEBOTE[art]
+                         or (art in produkte and l.sku_store_id.startswith(produkte[art].store_id))), None)
+        kauf, abo = lizenz("kauf"), lizenz("abo")
+        preise = {art: self._preis(p, art) for art, p in produkte.items()}
+        if kauf or ("kauf" in produkte and produkte["kauf"].is_in_user_collection):
+            return Stand("kauf", None, preise, abo is not None)
+        if abo:
+            bis = abo.expiration_date
+            return Stand("abo", bis if bis.tzinfo else bis.replace(tzinfo=timezone.utc), preise, True)
+        return Stand("" if produkte else None, None, preise)
+
+    def kaufen(self, art):
+        try:
+            produkt = self._produkte().get(art)
             if produkt is None:
                 return "nicht verfügbar"
             nummer, kontext = produkt.store_id, self._oeffnen()

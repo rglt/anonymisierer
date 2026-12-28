@@ -22,12 +22,13 @@ Einen anderen Zweck gibt es nicht.
 
 - Die Verarbeitung läuft vollständig auf deinem Gerät. Auch die Spracherkennungsmodelle sind Teil der App.
 - Die App sendet keine Texte, Namen oder Nutzungsdaten, weder an uns noch an Dritte.
-- Ob du Pro gekauft hast, erfragt die App bei Windows. Windows verbindet sich dafür mit dem Microsoft Store. Texte oder
+- Ob du Pro gekauft oder abonniert hast, erfragt die App bei Windows. Windows verbindet sich dafür mit dem Microsoft Store. Texte oder
   Dateien von dir sind daran nicht beteiligt.
 - Texte und die Zuordnung „Platzhalter zu echtem Wert“ liegen nur im Arbeitsspeicher. Beim Schließen der App oder mit
   „Alles löschen“ sind sie weg. Die App speichert die Zuordnung nicht als Datei.
 - Word-Dateien speichert die App nur, wenn du es anklickst, und nur an dem Ort, den du auswählst.
-- Dauerhaft merkt sich die App auf deinem Gerät nur, dass Pro gekauft ist. Beim Deinstallieren löscht Windows diese Angabe.
+- Dauerhaft merkt sich die App auf deinem Gerät nur, dass Pro freigeschaltet ist, beim Abo mit dem Ablaufdatum. Beim
+  Deinstallieren löscht Windows diese Angabe.
 - Es gibt kein Konto, keine Werbung, keine Nutzungsstatistik und keine Cookies.
 
 ## Was außerhalb der App liegt
@@ -35,7 +36,7 @@ Einen anderen Zweck gibt es nicht.
 - Wenn du einen Text kopierst, liegt er in der Windows-Zwischenablage. Ist in Windows der Zwischenablageverlauf oder die
   Synchronisierung eingeschaltet, gelten dafür deine Windows-Einstellungen.
 - Gibst du einen Text an einen KI-Dienst weiter, gilt dessen Datenschutzerklärung.
-- Den Kauf von Pro wickelt Microsoft ab. Wir sehen weder deinen Namen noch deine Zahlungsdaten, nur zusammengefasste Verkaufszahlen.
+- Kauf und Abo von Pro wickelt Microsoft ab. Ein Abo kündigst du im Microsoft-Konto. Wir sehen weder deinen Namen noch deine Zahlungsdaten, nur zusammengefasste Verkaufszahlen.
 - Für den Download aus dem Microsoft Store und mögliche Absturzberichte von Windows gilt die Datenschutzerklärung von Microsoft.
 
 ## Grenzen

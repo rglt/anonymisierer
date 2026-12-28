@@ -30,17 +30,25 @@ Dann **Submit for certification**. Der Hinweis, dass `runFullTrust` eine Freigab
 
 ## Pro-Version freischalten (ab 1.1.0)
 
-Die App fragt den Store nach einem Add-on mit der Produkt-ID `anonymisierer_pro`. Ohne dieses Add-on lässt sich Pro
-nicht kaufen, und die Grenze von 2.500 Zeichen hätte keinen Ausweg. Darum: erst das Add-on, dann Version 1.1.0.
+Die App fragt den Store nach zwei Add-ons. Ohne sie lässt sich Pro nicht kaufen, und die Grenze von 2.500 Zeichen hätte
+keinen Ausweg. Darum: erst die Add-ons, dann Version 1.1.0.
+
+| Produkt-ID | Typ | Preis |
+|---|---|---|
+| `anonymisierer_pro` | Dauerhaft (Durable), läuft nie ab | 29 EUR einmalig |
+| `anonymisierer_pro_monat` | Abonnement, 1 Monat, keine Testphase | 2,99 EUR im Monat |
+
+**Vorsicht beim Abo:** Nach der Veröffentlichung lässt sich der Preis nur noch senken, nie erhöhen. Abrechnungszeitraum
+und Testphase sind dann ebenfalls fest.
 
 1. Partner Center > Kontoeinstellungen > **Auszahlung und Steuern**: Auszahlungskonto und Steuerprofil ausfüllen.
-2. Anonymisierer > **Add-Ons** > neues Add-on, Typ **Dauerhaft** (Durable), Produkt-ID `anonymisierer_pro`.
-3. Lebensdauer: für immer. Preis: 29,00 EUR. Märkte wie bei der App. Texte aus STORE-EINTRAG.md, Abschnitt „Add-on Pro“.
-4. Altersfragebogen der App neu ausfüllen: Es gibt jetzt **digitale Käufe**.
-5. Store-Beschreibung und Datenschutzerklärung durch die neuen Texte ersetzen.
-6. Paket 1.1.0 als **Paket-Flight** nur für dein eigenes Konto einreichen, aus dem Store installieren und einmal kaufen.
-   Einen Test-Kauf ohne Veröffentlichung bietet Microsoft nicht an. Mit einem Promo-Code für das Add-on kostet er nichts.
-7. Klappt der Kauf, auch nach einem Neustart ohne Internet, 1.1.0 für alle einreichen.
+2. Anonymisierer > **Add-Ons**: beide Add-ons mit genau diesen Produkt-IDs anlegen. Texte aus STORE-EINTRAG.md, „Add-ons“.
+3. Altersfragebogen der App neu ausfüllen: Es gibt jetzt **digitale Käufe**.
+4. Store-Beschreibung und Datenschutzerklärung durch die neuen Texte ersetzen.
+5. Paket 1.1.0 als **Paket-Flight** nur für dein eigenes Konto einreichen, aus dem Store installieren und beide Wege testen.
+   Einen Test-Kauf ohne Veröffentlichung bietet Microsoft nicht an. Für den einmaligen Kauf geht ein Promo-Code, für das
+   Abo nicht: Es kostet beim Test 2,99 EUR und wird danach im Microsoft-Konto gekündigt.
+6. Klappt beides, auch nach einem Neustart ohne Internet, 1.1.0 für alle einreichen.
 
 ## Neue Version
 

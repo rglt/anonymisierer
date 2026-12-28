@@ -79,7 +79,7 @@ Der Ablauf `.github/workflows/store.yml` baut das Paket, installiert es auf eine
 es einmal durch und prüft auf Netzwerkverbindungen. Einreichen: siehe [store/ANLEITUNG.md](store/ANLEITUNG.md).
 
 ## Kostenlos und Pro (nur Store-App)
-Kostenlos sind 2.500 Zeichen pro Text. Pro (einmaliger Kauf) hebt die Grenze auf und speichert Word-Dateien mit gleichem
+Kostenlos sind 2.500 Zeichen pro Text. Pro (einmalig oder als Monatsabo) hebt die Grenze auf und speichert Word-Dateien mit gleichem
 Layout. Erkennung und Zurückübersetzen sind gleich. Die Browser-Version hat keine Grenze und keine Word-Ausgabe.
 
 ## Kleines Sprachmodell

@@ -57,10 +57,14 @@ button.klein{padding:3px 10px;font-size:.85rem;border-color:var(--rand);color:va
 .warnung ul{margin:0;padding-left:18px}
 .kopf .platz{flex:1}
 button.pro{background:transparent;border-color:var(--cyan);color:var(--cyan);white-space:nowrap}button.pro:hover{background:rgba(39,211,245,.14)}
-.marke{border:1px solid var(--cyan);color:var(--cyan);border-radius:999px;padding:4px 14px;font-weight:700;font-size:.9rem}
+.marke,.marke:hover{background:transparent;border:1px solid var(--cyan);color:var(--cyan);border-radius:999px;padding:4px 14px;font-weight:700;font-size:.9rem}
+.wahl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px}
+.wahl>div{border:1px solid var(--rand);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column}
+.wahl .preis{font-size:1.45rem;font-weight:700;line-height:1.25;margin:2px 0}.wahl small{color:var(--leise);flex:1;margin-bottom:12px}
+@media(max-width:460px){.wahl{grid-template-columns:1fr}}
 .zaehler{margin-left:auto;align-self:center;color:var(--leise);font-size:.9rem;font-variant-numeric:tabular-nums}
 .zaehler.voll{color:#a33b00;font-weight:600}
-dialog{border:0;border-radius:var(--radius);padding:26px 28px;max-width:470px;width:calc(100% - 32px);color:var(--text);box-shadow:0 24px 70px rgba(16,25,68,.35)}
+dialog{border:0;border-radius:var(--radius);padding:26px 28px;max-width:530px;width:calc(100% - 32px);color:var(--text);box-shadow:0 24px 70px rgba(16,25,68,.35)}
 dialog::backdrop{background:rgba(16,25,68,.55)}
 dialog h2{margin:0 0 6px;font-size:1.4rem}dialog ul{margin:12px 0;padding-left:20px}dialog li{margin:5px 0}
 dialog .grund{background:var(--hinweis);border-left:5px solid var(--hinweis-rand);border-radius:10px;padding:10px 14px;margin:0 0 14px}
@@ -76,7 +80,7 @@ footer{max-width:1140px;margin:auto;padding:0 20px 30px;color:var(--leise);font-
 <header><div class=kopf>
 <svg width=44 height=44 viewBox="0 0 24 24" aria-hidden=true><path fill="#27d3f5" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z"/><path fill="none" stroke="#101944" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
 <div><span class=kicker>Datenschutz für die Schule</span><h1>Anonymisierer</h1><p>Personenbezogene Daten schützen, bevor ein Text an deine KI geht.</p></div>
-<span class=platz></span><button class=pro id=proknopf onclick="proZeigen()" hidden>Pro holen</button><span class=marke id=promarke hidden>Pro</span></div></header>
+<span class=platz></span><button class=pro id=proknopf onclick="proZeigen()" hidden>Pro holen</button><button class=marke id=promarke onclick="proZeigen()" title="Pro ist freigeschaltet" hidden>Pro</button></div></header>
 <main>
 <p class=hinweis><span aria-hidden=true>🔒</span><span>Alles läuft nur auf diesem Rechner, echte Daten verlassen ihn nicht. Prüfe den anonymisierten Text trotzdem kurz, bevor du ihn weitergibst.</span></p>
 
@@ -113,15 +117,18 @@ footer{max-width:1140px;margin:auto;padding:0 20px 30px;color:var(--leise);font-
 </main>
 <footer>Die Zuordnung der Namen liegt nur im Arbeitsspeicher. Schließt du __FENSTERNAME__, wird sie gelöscht.<br>Anonymisierer __VERSION__ · ohne Gewähr
 <details class=recht><summary>Datenschutz</summary><p>Dieses Programm verarbeitet deine Texte ausschließlich auf diesem Rechner. Es sendet nichts ins Internet, legt keine Texte, Namen oder Zuordnungen auf der Festplatte ab, braucht kein Konto und enthält weder Werbung noch Nutzungsstatistik. Texte, die du kopierst, liegen wie immer in der Windows-Zwischenablage.</p>
-<p id=shoptext hidden>Pro kaufst du bei Microsoft: Windows zeigt das Kauffenster und verbindet sich dafür mit dem Microsoft Store. Wir sehen keine Zahlungsdaten. Die App merkt sich auf diesem Rechner nur, dass Pro gekauft ist. Word-Dateien speichert sie nur dort, wo du es auswählst.</p>
+<p id=shoptext hidden>Pro kaufst oder abonnierst du bei Microsoft: Windows zeigt das Kauffenster und verbindet sich dafür mit dem Microsoft Store. Wir sehen keine Zahlungsdaten. Die App merkt sich auf diesem Rechner nur, dass Pro freigeschaltet ist, beim Abo mit dem Ablaufdatum. Word-Dateien speichert sie nur dort, wo du es auswählst.</p>
 <p>Texte mit Platzhaltern sind rechtlich meist noch pseudonymisierte Daten: Wer den Zusammenhang kennt, kann Personen manchmal trotzdem erraten. Prüfe deshalb auch Angaben wie besondere Vorfälle, Diagnosen oder Funktionen, bevor du einen Text weitergibst.</p></details>
 <details class=recht ontoggle="lizenzen(this)"><summary>Lizenzen</summary><div id=lizenztext tabindex=0>Wird geladen …</div></details></footer>
 <dialog id=pro aria-labelledby=protitel><p class=grund id=progrund hidden></p><h2 id=protitel>Anonymisierer Pro</h2>
-<p class=unter>Einmal kaufen, dauerhaft nutzen. Kein Abo.</p>
+<p class=unter id=prostand>Kaufen oder monatlich zahlen: Beides kann dasselbe.</p>
 <ul><li><b>Beliebig lange Texte</b> statt __GRENZE__ Zeichen pro Text</li><li><b>Word rein, Word raus:</b> Die Datei behält ihr Layout, auch Kopfzeilen, Fußnoten und Kommentare werden bearbeitet</li></ul>
-<p class=unter>Erkennung und Zurückübersetzen sind in beiden Versionen gleich.</p>
-<div class=aktionen><button class=haupt id=kaufknopf onclick="kaufen(this)">Im Microsoft Store kaufen</button><button class=leise onclick="pro.close()">Später</button></div>
-<div class=aktionen><button class=klein onclick="kaufen(this,true)">Schon gekauft? Kauf prüfen</button></div></dialog>
+<div class=wahl id=wahl><div id=wahlkauf><b>Einmalig</b><span class=preis id=preiskauf>Einmal zahlen</span><small>Gehört dir dauerhaft, kein Abo</small><button class=haupt onclick="kaufen(this,'kauf')">Kaufen</button></div>
+<div id=wahlabo><b>Monatlich</b><span class=preis id=preisabo>Monatsabo</span><small>Verlängert sich jeden Monat, jederzeit kündbar</small><button onclick="kaufen(this,'abo')">Abo starten</button></div></div>
+<p class=unter id=vergleich hidden></p>
+<p class=unter id=profrei>Erkennung und Zurückübersetzen sind in beiden Versionen gleich.</p>
+<div class=aktionen><button class="leise klein" onclick="pro.close()">Schließen</button><button class="leise klein" id=abokonto onclick="mit(this,()=>ruf('abo_verwalten'))" hidden>Abo verwalten oder kündigen</button>
+<button class="leise klein" id=kaufpruefen onclick="kaufen(this)">Schon gekauft? Prüfen</button></div></dialog>
 <div id=toast role=status></div>
 <script>
 function zeige(t,ms=2400){toast.textContent=t;toast.classList.add('an');clearTimeout(zeige.t);zeige.t=setTimeout(()=>toast.classList.remove('an'),ms)}
@@ -142,7 +149,13 @@ let stand={grenze:null,aktiv:true,shop:false,word:false};
 const zahl=n=>n.toLocaleString('de-DE');
 function zaehlen(){const n=orig.value.trim().length,g=stand.grenze;zaehler.hidden=!g;if(g){zaehler.textContent=zahl(n)+' von '+zahl(g)+' Zeichen';zaehler.classList.toggle('voll',n>g)}}
 function uebernehmen(j){stand=j;proknopf.hidden=!j.shop||j.aktiv;promarke.hidden=!j.shop||!j.aktiv;shoptext.hidden=!j.shop;wordrein.hidden=!j.word;
-wordraus.textContent=j.shop&&!j.aktiv?'Als Word speichern (Pro)':'Als Word speichern';kaufknopf.textContent=j.preis?'Für '+j.preis+' kaufen':'Im Microsoft Store kaufen';zaehlen()}
+wordraus.textContent=j.shop&&!j.aktiv?'Als Word speichern (Pro)':'Als Word speichern';if(j.shop)angebote(j);zaehlen()}
+function angebote(j){const p=j.preise||{},abo=j.art==='abo',kauf=j.art==='kauf';
+preiskauf.textContent=p.kauf||'Einmal zahlen';preisabo.textContent=p.abo?p.abo+' pro Monat':'Monatsabo';
+wahl.hidden=kauf;wahlabo.hidden=abo;abokonto.hidden=!abo&&!j.abo_laeuft;kaufpruefen.hidden=j.aktiv;profrei.hidden=j.aktiv;
+prostand.textContent=kauf?(j.abo_laeuft?'Pro gehört dir dauerhaft. Dein Abo läuft trotzdem noch: Kündige es im Microsoft-Konto, sonst zahlst du weiter.':'Pro gehört dir dauerhaft. Danke!')
+:abo?'Dein Abo ist bezahlt bis '+j.bis+' und verlängert sich, wenn du es nicht kündigst. Du kannst jederzeit auf den einmaligen Kauf wechseln.':'Kaufen oder monatlich zahlen: Beides kann dasselbe.';
+vergleich.hidden=!j.guenstiger_ab||kauf||abo;vergleich.textContent='Ab dem '+j.guenstiger_ab+'. Monat ist der einmalige Kauf günstiger.'}
 function hinweise(liste){wordhinweis.hidden=!liste||!liste.length;wordhinweis.innerHTML=liste&&liste.length?'<ul>'+liste.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul>':''}
 function load(f){if(!f)return;if(f.size>50e6){zeige('Die Datei ist zu groß (höchstens 50 MB).',5000);return}zeige('Datei wird gelesen …');
 return mit(null,async()=>{const j=await ruf('extract',{name:f.name,inhalt:await base64(f)});orig.value=j.text;anon.value='';wordraus.hidden=true;hinweise(j.hinweise);zaehlen();zeige('Datei geladen: '+f.name)})}
@@ -150,7 +163,8 @@ function wordSpeichern(btn){return mit(btn,async()=>{const j=await ruf('word_spe
 function wordZurueck(f){if(!f)return;zeige('Word-Datei wird zurückübersetzt …',8000);
 return mit(wordrein,async()=>{const j=await ruf('word_zurueck',{name:f.name,inhalt:await base64(f)});offeneZeigen(j.offen);zeige(j.gespeichert?'Gespeichert: '+j.gespeichert:'Nicht gespeichert',4000)})}
 function proZeigen(grund){progrund.hidden=!grund;progrund.textContent=grund||'';if(!pro.open)pro.showModal();ruf('status').then(uebernehmen).catch(()=>{})}
-function kaufen(btn,nur){return mit(btn,async()=>{const j=await ruf('kaufen',{nur_pruefen:!!nur});uebernehmen(j);if(j.aktiv)pro.close();else{progrund.hidden=false;progrund.textContent=j.meldung}if(j.aktiv)zeige(j.meldung,5000)}).then(()=>uebernehmen(stand))}
+function kaufen(btn,art){return mit(btn,async()=>{const j=await ruf('kaufen',art?{art}:{nur_pruefen:true});uebernehmen(j);
+if(j.aktiv&&!j.abo_laeuft)pro.close();progrund.hidden=false;progrund.textContent=j.meldung;if(j.aktiv)zeige(j.meldung,5000)})}
 function lizenzen(d){if(d.open&&!d.dataset.da)ruf('lizenzen').then(j=>{d.dataset.da=1;lizenztext.textContent=j.text}).catch(e=>{lizenztext.textContent=e.message})}
 orig.addEventListener('input',()=>{zaehlen();wordraus.hidden=true});
 function tabelle(j){anon.value=j.text;const e=Object.entries(j.ersetzt);

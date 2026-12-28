@@ -9,12 +9,12 @@ pro und speichern gibt es nur in der Store-App:
   pro        kennt Grenze und Kauf (kauf.Pro); None = keine Grenze
   speichern  zeigt „Speichern unter“ und schreibt die Datei: speichern(name, daten) -> Dateiname oder None
 """
-import base64, threading
+import base64, threading, webbrowser
 from pathlib import Path
 
 import anon
 from files import extract_text
-from kauf import GRENZE
+from kauf import ANGEBOTE, GRENZE, KONTO
 from word import WordDatei
 
 VERSION = "1.1.0"
@@ -30,7 +30,7 @@ class NurPro(ValueError):
 
 class Dienst:
     OPS = ("status", "extract", "anonymize", "ergaenzen", "zuruecknehmen", "deanonymize", "clear",
-           "word_speichern", "word_zurueck", "kaufen", "lizenzen")
+           "word_speichern", "word_zurueck", "kaufen", "abo_verwalten", "lizenzen")
 
     def __init__(self, pro=None, speichern=None):
         self._pro, self._speichern = pro, speichern
@@ -68,9 +68,12 @@ class Dienst:
 
     def _status(self, d):
         s = {"bereit": self._bereit.is_set(), "error": self._fehler, "version": VERSION, "anzahl": len(self._mapping),
-             "word": self._speichern is not None, "shop": self._pro is not None, "grenze": None, "aktiv": True, "preis": None}
-        if self._pro is not None:
-            s.update(aktiv=self._pro.aktiv, preis=self._pro.preis, grenze=None if self._pro.aktiv else GRENZE)
+             "word": self._speichern is not None, "shop": self._pro is not None, "grenze": None, "aktiv": True}
+        p = self._pro
+        if p is not None:
+            s.update(aktiv=p.aktiv, grenze=None if p.aktiv else GRENZE, art=p.art if p.aktiv else "", abo_laeuft=p.abo_laeuft,
+                     bis=p.bis.astimezone().strftime("%d.%m.%Y") if p.bis and p.art == "abo" else None,
+                     preise={art: p.preise[art][0] for art in ANGEBOTE if art in p.preise}, guenstiger_ab=p.guenstiger_ab())
         return s
 
     def _kostenlos(self):
@@ -189,10 +192,17 @@ class Dienst:
             raise ValueError("In dieser Version gibt es keine Einschränkungen.")
         if d.get("nur_pruefen"):
             aktiv = self._pro.pruefen()
-            meldung = "Pro ist freigeschaltet." if aktiv else "Für dieses Microsoft-Konto wurde kein Kauf gefunden."
+            meldung = "Pro ist freigeschaltet." if aktiv else "Für dieses Microsoft-Konto wurde kein Kauf und kein Abo gefunden."
         else:
-            meldung = self._pro.kaufen()
+            meldung = self._pro.kaufen(str(d.get("art", "")))
         return {**self._status({}), "meldung": meldung}
+
+    def _abo_verwalten(self, d):
+        """Kündigen geht nur im Microsoft-Konto. Öffnet die Seite im normalen Browser, nicht in der App."""
+        if self._pro is None:
+            raise ValueError("In dieser Version gibt es kein Abo.")
+        webbrowser.open(KONTO)
+        return {}
 
     def _lizenzen(self, d):
         teile = []
