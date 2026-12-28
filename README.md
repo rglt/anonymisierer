@@ -100,7 +100,10 @@ Entpacken, `start.bat` doppelklicken, fertig. Zum vollständigen Entfernen den P
 auch unter „Apps“ als Python 3.12 auf).
 
 ## Lizenz
-MIT, siehe [LICENSE](LICENSE). Verwendete Bibliotheken: prompt-anonymizer, spaCy und die
+Copyright (c) 2026 SensIQLabs, alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Versionen bis einschließlich 1.0.0
+standen unter der MIT-Lizenz.
+
+Verwendete Bibliotheken mit eigenen Lizenzen: prompt-anonymizer, spaCy und die
 Sprachmodelle `de_core_news_sm`/`de_core_news_lg` (MIT), python-docx (MIT), pypdf und pywebview (BSD-3-Clause).
 
 Ohne Gewähr: Die Erkennung übersieht manchmal Namen oder Adressen. Ergebnisse vor der Weitergabe
