@@ -18,7 +18,7 @@ Ersetzt werden Namen, Adressen, Telefonnummern, E-Mail-Adressen, Datumsangaben, 
 
 Kostenlos: Texte bis 2.500 Zeichen, so oft du willst, mit voller Erkennung.
 
-Anonymisierer Pro (Kauf in der App: einmalig 29 € oder 2,99 € im Monat, monatlich kündbar). Beide Varianten enthalten dasselbe:
+Anonymisierer Pro (Kauf in der App: einmalig 28,99 € oder 2,99 € im Monat, monatlich kündbar). Beide Varianten enthalten dasselbe:
 - Beliebig lange Texte
 - Word rein, Word raus: Die App ersetzt die Angaben direkt in der Word-Datei. Schriften, Tabellen, Kopfzeilen und Bilder bleiben, auch Fußnoten, Kommentare und Dateieigenschaften werden bearbeitet.
 Das Zurückübersetzen ist immer kostenlos und unbegrenzt, auch für Word-Dateien.
@@ -39,7 +39,7 @@ Bitte beachten: Die Erkennung ist für deutsche Texte gemacht und übersieht man
 
 ## Add-ons
 
-anonymisierer_pro (Dauerhaft, 29 €)
+anonymisierer_pro (im Partner Center „Gebrauchsartikel“, unbegrenzt, 28,99 €)
 Titel: Anonymisierer Pro
 Beschreibung: Beliebig lange Texte anonymisieren und Word-Dateien mit gleichem Layout speichern. Einmaliger Kauf, kein Abo.
 
