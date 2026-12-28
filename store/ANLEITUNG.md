@@ -3,7 +3,7 @@
 Der Bau läuft automatisch auf GitHub. Von Hand bleiben nur die Schritte, die ein Konto oder deine Angaben brauchen.
 
 **Stand 28.12.2026:** Version 1.0.0 ist unter SensIQLabs eingereicht (Store-ID 9P1PTZJN7W7V) und wird nach bestandener
-Prüfung automatisch veröffentlicht. Version 1.1.0 (Pro, Word-Ausgabe, kleineres Paket) ist vorbereitet, siehe unten.
+Prüfung automatisch veröffentlicht. Version 1.1.1 (Pro, Word-Ausgabe, kleineres Paket) ist vorbereitet, siehe unten.
 
 ## 1. Paket bauen lassen
 
@@ -28,10 +28,10 @@ Im Partner Center **Start submission** wählen. Die Texte zum Kopieren stehen in
 
 Dann **Submit for certification**. Der Hinweis, dass `runFullTrust` eine Freigabe braucht, ist bei Desktop-Programmen normal.
 
-## Pro-Version freischalten (ab 1.1.0)
+## Pro-Version freischalten (ab 1.1.1)
 
 Die App fragt den Store nach zwei Add-ons. Ohne sie lässt sich Pro nicht kaufen, und die Grenze von 2.500 Zeichen hätte
-keinen Ausweg. Darum: erst die Add-ons, dann Version 1.1.0.
+keinen Ausweg. Darum: erst die Add-ons, dann Version 1.1.1.
 
 | Produkt-ID | Store-ID | Typ | Preis |
 |---|---|---|---|
@@ -50,12 +50,12 @@ und Testphase sind dann ebenfalls fest.
 3. Anonymisierer > **Add-Ons**: beide Entwürfe prüfen und **An Store übermitteln**.
 4. Altersfragebogen der App neu ausfüllen: Es gibt jetzt **digitale Käufe**.
 5. Store-Beschreibung und Datenschutzerklärung durch die neuen Texte ersetzen.
-6. Paket 1.1.0 als **Paket-Flight** nur für dein eigenes Konto einreichen, aus dem Store installieren und beide Wege testen.
+6. Paket 1.1.1 als **Paket-Flight** nur für dein eigenes Konto einreichen, aus dem Store installieren und beide Wege testen.
    Einen Test-Kauf ohne Veröffentlichung bietet Microsoft nicht an. Für den einmaligen Kauf geht ein Promo-Code, für das
    Abo nicht: Es kostet beim Test 2,99 EUR und wird danach im Microsoft-Konto gekündigt.
-7. Klappt beides, auch nach einem Neustart ohne Internet, 1.1.0 für alle einreichen.
+7. Klappt beides, auch nach einem Neustart ohne Internet, 1.1.1 für alle einreichen.
 
 ## Neue Version
 
-1. In `dienst.py` die Zeile `VERSION = "1.1.0"` erhöhen. Jede Einreichung braucht eine höhere Nummer.
+1. In `dienst.py` die Zeile `VERSION = "1.1.1"` erhöhen. Jede Einreichung braucht eine höhere Nummer.
 2. Schritt 1 wiederholen und im Partner Center **Update** wählen.

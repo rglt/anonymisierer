@@ -17,7 +17,7 @@ from files import extract_text
 from kauf import ANGEBOTE, GRENZE, KONTO
 from word import WordDatei
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 
 def _zahl(n):

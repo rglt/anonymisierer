@@ -47,7 +47,7 @@ anonymisierer_pro_monat (Abonnement, 1 Monat, ohne Testphase, 2,99 €)
 Titel: Anonymisierer Pro (Monatsabo)
 Beschreibung: Beliebig lange Texte anonymisieren und Word-Dateien mit gleichem Layout speichern. Verlängert sich jeden Monat, jederzeit kündbar im Microsoft-Konto.
 
-## Neu in Version 1.1.0
+## Neu in Version 1.1.1
 
 - Neues Aussehen, hell und dunkel, mit eigenem Bereich fürs Zurückübersetzen
 - Word rein, Word raus: Word-Dateien mit gleichem Layout speichern und zurückübersetzen (Speichern mit Platzhaltern in Pro)
