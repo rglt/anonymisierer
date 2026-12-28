@@ -56,6 +56,7 @@ def main():
         f = ROOT / "modell" / datei
         if f.is_file():
             teile.append((f"Sprachmodell de_core_news_lg, von SensIQLabs verkleinert ({datei})", f.read_text(encoding="utf-8", errors="replace")))
+    teile.append(("Schriften Red Hat Display und Red Hat Text  [OFL-1.1]", (ROOT / "SCHRIFT-LIZENZ.txt").read_text(encoding="utf-8")))
     if fehlt:
         raise SystemExit("Kein Lizenztext gefunden für: " + ", ".join(fehlt))
     strich = "=" * 100

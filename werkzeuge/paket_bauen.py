@@ -12,7 +12,7 @@ import docx
 from docx.shared import Pt, Cm
 
 ROOT = Path(__file__).resolve().parent.parent
-DATEIEN = ["start.bat", "uninstall.bat", "anon.py", "files.py", "word.py", "kompakt.py", "kauf.py", "dienst.py", "gui.py", "vornamen.txt", "requirements.txt"]
+DATEIEN = ["start.bat", "uninstall.bat", "anon.py", "files.py", "word.py", "kompakt.py", "kauf.py", "dienst.py", "gui.py", "schrift.py", "SCHRIFT-LIZENZ.txt", "vornamen.txt", "requirements.txt"]
 
 # Mit beigelegtem kleinem Sprachmodell (Ordner modell/) lädt der erste Start nur Python und die Pakete
 DOWNLOAD = 100 if (ROOT / "modell" / "config.cfg").is_file() else 600
@@ -32,11 +32,11 @@ ANLEITUNG = [
           "5 bis 10 Minuten). Das schwarze Fenster dabei nicht schließen. Adminrechte sind nicht nötig."),
     ("h2", "Benutzen"),
     ("n", "start.bat doppelklicken. Der Browser öffnet sich mit dem Anonymisierer."),
-    ("n", "Links oben den Originaltext einfügen oder mit „Datei wählen“ ein PDF, Word-Dokument oder eine E-Mail laden, "
+    ("n", "Links den Originaltext einfügen oder mit „Datei wählen“ ein PDF, Word-Dokument oder eine E-Mail laden, "
           "dann „Anonymisieren“ klicken."),
     ("n", "Den anonymen Text rechts durchlesen: Steht noch ein Name im Klartext? Markieren und "
           "„Markiertes ersetzen“ klicken. Danach „Kopieren“ und in die KI einfügen."),
-    ("n", "Die Antwort der KI unten links einfügen und „Zurückübersetzen“ klicken. Rechts steht der fertige "
+    ("n", "Links in der Leiste auf „Zurück“ klicken, die Antwort der KI einfügen und „Zurückübersetzen“ klicken. Rechts steht der fertige "
           "Text mit den echten Namen."),
     ("n", "Zum Beenden das schwarze Fenster schließen. Dabei wird die Zuordnung der Namen gelöscht."),
     ("h2", "Wieder entfernen"),
