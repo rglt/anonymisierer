@@ -45,7 +45,7 @@ Beschreibung: Beliebig lange Texte anonymisieren und Word-Dateien mit gleichem L
 ## Neu in Version 1.1.0
 
 - Word rein, Word raus: Word-Dateien mit gleichem Layout speichern und zurückübersetzen (Speichern mit Platzhaltern in Pro)
-- Download rund fünfmal kleiner, deutlich weniger Arbeitsspeicher
+- Download fast fünfmal kleiner (137 statt 646 MB), deutlich weniger Arbeitsspeicher
 - Lange Texte mehr als doppelt so schnell
 - Kostenlos sind jetzt 2.500 Zeichen pro Text, Pro hebt die Grenze auf
 

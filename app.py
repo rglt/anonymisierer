@@ -109,7 +109,7 @@ def _durchklicken(fenster, e, info):
         # Word über die Oberfläche, mit freigeschaltetem Pro und ohne Speichern-Dialog
         dienst, abgelegt = info.pop("_dienst"), {}
         dienst._pro.aktiv, dienst._speichern = True, lambda name, daten: abgelegt.update({name: daten}) or name
-        fenster.evaluate_js("ruf('status').then(uebernehmen);load(new File([Uint8Array.from(atob('" + base64.b64encode(_probe_docx(PROBE)).decode()
+        fenster.evaluate_js("orig.value='';ruf('status').then(uebernehmen);load(new File([Uint8Array.from(atob('" + base64.b64encode(_probe_docx(PROBE)).decode()
                             + "'),c=>c.charCodeAt(0))],'Brief.docx'));0")
         _pruefe(e, warte("orig.value.startsWith('Sehr geehrte') && proknopf.hidden", 30), "Word laden klappt")
         fenster.evaluate_js("b1.click();0")
@@ -120,6 +120,7 @@ def _durchklicken(fenster, e, info):
             time.sleep(0.2)
         _pruefe(e, abgelegt and not any(g.encode() in _entpackt(abgelegt["Dokument_anonym.docx"]) for g in GEHEIM), "Word speichern klappt")
         dienst._pro.aktiv = False
+        # Der Store kennt nur veröffentlichte Apps; beim Test-Paket gehört 0x803F6107 (-2143330041) als Antwort dazu
         info["store"] = {"preis": dienst._pro.preis, "meldung": getattr(dienst._pro._laden, "fehler", None)}
         _pruefe(e, fenster.evaluate_js("outerWidth<=screen.width+20 && innerHeight<=screen.availHeight"), "Fenster passt auf den Bildschirm")
         time.sleep(float(info.pop("_pause", 0)))
