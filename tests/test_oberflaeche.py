@@ -88,6 +88,7 @@ def test_fehler_kommen_als_meldung():
 def test_app_fenster_braucht_kein_netzwerk():
     html = gui.seite(fenster=True)
     assert "connect-src 'none'" in html and "const FENSTER=true" in html
+    assert "__SCHRIFT" not in html and "http" not in html.split("</style>")[0].replace("http-equiv", "").replace("http://www.w3.org/2000/svg", "")
 
 
 def test_paket_enthaelt_alle_module():
@@ -97,4 +98,4 @@ def test_paket_enthaelt_alle_module():
     spec = importlib.util.spec_from_file_location("pb", root / "werkzeuge" / "paket_bauen.py")
     pb = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pb)
-    assert {"anon.py", "files.py", "dienst.py", "gui.py", "vornamen.txt"} <= set(pb.DATEIEN)
+    assert {"anon.py", "files.py", "dienst.py", "gui.py", "schrift.py", "vornamen.txt"} <= set(pb.DATEIEN)
