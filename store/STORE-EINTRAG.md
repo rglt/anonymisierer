@@ -49,6 +49,7 @@ Beschreibung: Beliebig lange Texte anonymisieren und Word-Dateien mit gleichem L
 
 ## Neu in Version 1.1.0
 
+- Neues Aussehen, hell und dunkel, mit eigenem Bereich fürs Zurückübersetzen
 - Word rein, Word raus: Word-Dateien mit gleichem Layout speichern und zurückübersetzen (Speichern mit Platzhaltern in Pro)
 - Download fast fünfmal kleiner (137 statt 646 MB), deutlich weniger Arbeitsspeicher
 - Lange Texte mehr als doppelt so schnell
@@ -60,7 +61,7 @@ Anonymisieren, Pseudonymisieren, Datenschutz, Schwärzen, KI, Schule, Elternbrie
 
 ## Datenschutz
 
-Steht im Partner Center unter „Eigenschaften“ direkt als Text, inhaltlich wie `DATENSCHUTZ.md`.
+Steht im Partner Center unter „Eigenschaften“ als Adresse: https://sensiqlabs.de/anonymisierer/datenschutz.html
 
 ## Website und Support
 
@@ -73,4 +74,4 @@ Packaged Win32 desktop app (Python, Windows.FullTrustApplication entry point). S
 
 ## Hinweise für die Prüfer (auf Englisch einfügen)
 
-No account or internet connection is required. How to test: 1. Start the app and wait a few seconds until the note "Sprachmodelle werden geladen" (loading language models) disappears. 2. Paste this text into the first text field: "Sehr geehrte Frau Keller, Ihr Sohn Finn Berger wohnt in der Lindenstraße 14, 72070 Tübingen." 3. Click "Anonymisieren". The field on the right shows the text with placeholders such as <Name_1>. 4. Copy that text into the field "Antwort deiner KI" and click "Zurückübersetzen". The original names appear again. 5. Free version: texts over 2,500 characters are rejected and a dialog offers the add-ons "anonymisierer_pro" (one-time purchase) and "anonymisierer_pro_monat" (monthly subscription), both through the Microsoft Store. 6. With either add-on: load a .docx file, click "Anonymisieren", then "Als Word speichern". The app processes text locally only; texts are never transmitted, and files are saved only where the user chooses. All names above are fictitious.
+No account or internet connection is required. How to test: 1. Start the app and wait a few seconds until the note "Sprachmodelle werden geladen" (loading language models) disappears. 2. Paste this text into the first text field: "Sehr geehrte Frau Keller, Ihr Sohn Finn Berger wohnt in der Lindenstraße 14, 72070 Tübingen." 3. Click "Anonymisieren". The field on the right shows the text with placeholders such as <Name_1>. 4. Copy that text, click "Zurück" in the left bar, paste it into the field "Antwort deiner KI" and click "Zurückübersetzen". The original names appear again. 5. Free version: texts over 2,500 characters are rejected and a dialog offers the add-ons "anonymisierer_pro" (one-time purchase) and "anonymisierer_pro_monat" (monthly subscription), both through the Microsoft Store. 6. With either add-on: load a .docx file, click "Anonymisieren", then "Als Word speichern". The app processes text locally only; texts are never transmitted, and files are saved only where the user chooses. All names above are fictitious.
